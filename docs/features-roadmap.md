@@ -6,7 +6,7 @@
 
 | Feature | Where | Why it helps |
 |---|---|---|
-| Blueprint-weighted mock exam (Dec 7 or Nov guide), timed, no feedback until the end | `quiz.py mock` | Reproduces the real item distribution and time pressure |
+| Blueprint-weighted mock exam (guide v1.1), timed, no feedback until the end | `quiz.py mock` | Reproduces the real item distribution and time pressure |
 | Adaptive practice (prioritizes unseen, missed, overdue questions) | `quiz.py practice` | Spends your time on what you don't know |
 | Spaced repetition (Leitner 0/1/3/7/16 days) | `quiz.py review` | Long-term retention with 15 min/day |
 | Confidence calibration (do you get right what you think you know?) | `quiz.py stats` | On the exam, overconfidence is the most expensive mistake |

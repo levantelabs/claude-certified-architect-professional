@@ -365,7 +365,7 @@ function recordQ(q, picks, conf, mock) {
 function rateCard(card, q) { const r = S.c[card.id] || (S.c[card.id] = { n: 0 }); r.n++; logDay(r.n === 1 ? "nc" : "rc"); sm2(r, q); bumpDay(); touch(); }
 
 /* ---------- analytics ---------- */
-const weights = () => Object.fromEntries(META.domains.map(d => [d.id, S.settings.guide === "nov" ? d.weightNov : d.weight]));
+const weights = () => Object.fromEntries(META.domains.map(d => [d.id, d.weight]));
 function domStats() {
   const w = weights();
   return META.domains.map(d => {
@@ -426,11 +426,10 @@ function interleave(items) {
 }
 
 /* ---------- adaptive plan ---------- */
-const GUIDE_SWITCH = "2026-12-07";
 const MODULES = { 1: "01_solution_design", 2: "02_models_prompting_context", 3: "03_integration", 4: "04_evaluation_testing", 5: "05_governance_safety", 6: "06_stakeholder_lifecycle", 7: "07_devprod_enablement" };
 let PLANCACHE = null;
 const startOfDay = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
-const guideFor = d => d && d < GUIDE_SWITCH ? "nov" : "dec7";
+const guideFor = () => "dec7";
 function buildPlan() {
   const ex = S.settings.examDate; if (!ex) return null;
   const t0 = startOfDay(Date.now()), examT = new Date(ex + "T00:00").getTime();
@@ -564,7 +563,7 @@ function FeasBox(pl) {
     v = h("div", { class: "box", style: `margin-top:10px;background:${bg};border-color:transparent` },
       h("div", { class: "row" }, h("b", { style: `color:${c}` }, title), h("span", { class: "spacer" }), h("span", { class: "small mono" }, `needs ≈${(f.req / 60).toFixed(1)} h · you have ≈${(f.avail / 60).toFixed(1)} h`)),
       h("p", { class: "small", style: "margin:6px 0 0" }, baseLine),
-      h("p", { class: "small", style: "margin:10px 0 4px" }, h("b", null, "Recommended: move the exam. "), "A failed attempt means a 14-day wait and a new fee. Check the rescheduling rules in Partner Academy → Certifications." + (f.moveTo >= GUIDE_SWITCH && S.settings.examDate < GUIDE_SWITCH ? " Moving past Dec 7 switches you to the Dec 7 guide (70 items, D3 at 21%)." : "")),
+      h("p", { class: "small", style: "margin:10px 0 4px" }, h("b", null, "Recommended: move the exam. "), "A failed attempt means a 14-day wait and a new fee. Check the rescheduling rules in Partner Academy → Certifications."),
       h("div", { class: "row" }, moveBtn(true)),
       h("p", { class: "small", style: "margin:12px 0 4px" }, h("b", null, "Or keep the date and go all in. "), `That means about ${f.needH} h a day, every day until the exam (${f.effort} effort). The Studio re-checks your pace each day and lets you change your mind at any point.`),
       h("div", { class: "row" }, h("button", { class: "btn", type: "button", onclick: () => setAllIn(true) }, `Keep ${exam} · ${f.needH} h a day`)),
@@ -592,8 +591,7 @@ function PlanPanel() {
   if (!pl || pl.past) { sec.append(h("h2", null, "Your exam date has passed"), h("p", { class: "small muted" }, "Set a new date in Settings to get a fresh plan.")); return sec; }
   const tl = todayLog(), t = pl.days[0], dueLeft = dueCards().length + dueQs().length;
   sec.append(h("div", { class: "row" }, h("h2", { style: "margin:0" }, pl.left === 0 ? "Exam day." : `${pl.left} day${pl.left === 1 ? "" : "s"} to go · today`), h("span", { class: "spacer" }),
-    h("span", { class: "chip" }, `${pl.guide === "nov" ? "November" : "Dec 7"} guide`), t.mins ? h("span", { class: "chip" }, `≈ ${Math.round(t.mins / 5) * 5} min`) : null));
-  if (pl.guide === "nov") sec.append(h("p", { class: "note", style: "margin:10px 0 0" }, "Your exam is before Dec 7, 2026, so the November guide applies: 63 items, and Stakeholder Communication (D6) weighs 14% instead of 7%. Weights, mocks and this plan use it."));
+    h("span", { class: "chip" }, "Guide v1.1"), t.mins ? h("span", { class: "chip" }, `≈ ${Math.round(t.mins / 5) * 5} min`) : null));
   sec.append(FeasBox(pl));
   const items = [];
   if (t.kind === "exam") items.push([t.tasks[0], null]);
@@ -814,7 +812,7 @@ function Today(main) {
   main.append(PlanPanel());
 
   const g = h("div", { class: "grid g2", style: "margin-top:16px" });
-  const bars = h("section", { class: "panel" }, h("h3", null, `Domains · ${S.settings.guide === "nov" ? "November" : "Dec 7"} weights`));
+  const bars = h("section", { class: "panel" }, h("h3", null, "Domains · guide v1.1 weights"));
   for (const d of ds) bars.append(h("div", { class: "dbar" }, h("span", { class: "dnum", style: `color:${dcolor(d.id)}` }, d.id),
     h("div", null, h("div", { class: "dname" }, d.name, h("span", null, `${d.w}% · ${d.seen}/${d.total} seen`)),
       h("div", { class: "track" }, h("i", { class: "cov", style: `width:${d.cov * 100}%;background:${dcolor(d.id)}` }), h("i", { style: `width:${(d.raw || 0) * d.cov * 100}%;background:${dcolor(d.id)}` }))),
@@ -861,11 +859,8 @@ function Today(main) {
   g.append(mk);
 
   const set = h("section", { class: "panel" }, h("h3", null, "Settings"));
-  const guide = h("select", { "aria-label": "Exam guide", onchange: e => { S.settings.guide = e.target.value; touch(); render(); } },
-    h("option", { value: "dec7" }, "Exam guide v1.1 (Dec 7, 2026)"), h("option", { value: "nov" }, "November 2026 guide"));
-  guide.value = S.settings.guide;
   const date = h("input", { type: "date", value: S.settings.examDate, "aria-label": "Exam date", onchange: e => setExamDate(e.target.value) });
-  set.append(h("div", { class: "lrow" }, h("div", { class: "t small" }, "Weights"), guide), h("div", { class: "lrow" }, h("div", { class: "t small" }, "Exam date"), date),
+  set.append(h("div", { class: "lrow" }, h("div", { class: "t small" }, "Exam date"), date),
     h("div", { class: "lrow" }, h("div", { class: "t small" }, "Study on your phone or offline"), installControl()),
     h("div", { class: "lrow" }, h("div", { class: "t small" }, "Move progress between devices (export here, import there; nothing is lost)"), backupControl()),
     h("div", { class: "lrow" }, h("div", { class: "t small" }, "Start over (clears all progress)"), resetControl()));
@@ -1103,18 +1098,16 @@ function Mock(main) {
   let m = loadMock();
   if (m && m.finished) m = null;
   if (!m) {
-    main.append(h("h1", null, "Timed mock exam"), h("p", { class: "lede" }, "Items drawn in proportion to the blueprint weights, the same pace as the real exam (120 minutes for 70 items under the Dec 7 guide, 63 under November), and no feedback until you submit."));
+    main.append(h("h1", null, "Timed mock exam"), h("p", { class: "lede" }, "Items drawn in proportion to the blueprint weights, the same pace as the real exam (120 minutes for 70 items), and no feedback until you submit."));
     if (MOCKRES) main.append(mockReport(MOCKRES));
-    const n = h("select", { "aria-label": "Length" }, [20, 40, 60].map(x => h("option", { value: x }, `${x} items · ${Math.round(x * 120 / (S.settings.guide === "nov" ? 63 : 70))} min`)));
+    const n = h("select", { "aria-label": "Length" }, [20, 40, 60].map(x => h("option", { value: x }, `${x} items · ${Math.round(x * 120 / 70)} min`)));
     n.value = 40;
-    const g = h("select", { "aria-label": "Weights" }, h("option", { value: "dec7" }, "Dec 7 weights"), h("option", { value: "nov" }, "November weights"));
-    g.value = S.settings.guide;
-    main.append(h("section", { class: "panel" }, h("h3", null, "New mock"), h("div", { class: "row" }, n, g,
+    main.append(h("section", { class: "panel" }, h("h3", null, "New mock"), h("div", { class: "row" }, n,
       h("button", { class: "btn primary", type: "button", onclick: () => {
-        const N = +n.value, w = Object.fromEntries(META.domains.map(d => [d.id, g.value === "nov" ? d.weightNov : d.weight]));
+        const N = +n.value, w = Object.fromEntries(META.domains.map(d => [d.id, d.weight]));
         const alloc = allocate(N, w);
         const ids = shuffle(META.domains.flatMap(d => shuffle(Q.filter(q => q.domain === d.id)).slice(0, alloc[d.id]).map(q => q.id)));
-        saveMock({ ids, picks: {}, flags: {}, i: 0, start: Date.now(), mins: Math.round(N * 120 / (g.value === "nov" ? 63 : 70)), guide: g.value });
+        saveMock({ ids, picks: {}, flags: {}, i: 0, start: Date.now(), mins: Math.round(N * 120 / 70), guide: "dec7" });
         MOCKRES = null; render();
       } }, icon("mock"), "Start")),
       h("p", { class: "small muted", style: "margin:12px 0 0" }, `The bank has ${Q.length} questions, so a 60-item mock reuses most of it. Treat scores as a pacing and stamina check, not a forecast.`)));

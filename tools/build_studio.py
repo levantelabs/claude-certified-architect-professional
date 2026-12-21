@@ -33,7 +33,6 @@ OUT = ROOT / "studio" / "data"
 
 WEIGHTS = {
     "dec7": {1: 18, 2: 13, 3: 21, 4: 17, 5: 16, 6: 7, 7: 8},
-    "nov": {1: 17, 2: 13, 3: 19, 4: 16, 5: 14, 6: 14, 7: 7},
 }
 SHORT = {1: "Design", 2: "Models & Context", 3: "Integration", 4: "Evaluation",
          5: "Governance", 6: "Stakeholders", 7: "DevProd"}
@@ -44,7 +43,7 @@ def parse_blueprint(text: str) -> tuple[list[dict], dict, list[str]]:
     for m in re.finditer(r"^### D(\d) — (.+?) \((\d+)%\)", text, re.M):
         d = int(m.group(1))
         domains.append({"id": d, "name": m.group(2).strip(), "short": SHORT[d],
-                        "weight": WEIGHTS["dec7"][d], "weightNov": WEIGHTS["nov"][d]})
+                        "weight": WEIGHTS["dec7"][d]})
     for m in re.finditer(r"^- \[[ x]\] \*\*(D\d\.\d+) (.+?)\*\* — (.+)$", text, re.M):
         objectives[m.group(1)] = {"title": m.group(2).strip(), "desc": m.group(3).strip()}
     sec = text.split("## Style of the official sample questions", 1)

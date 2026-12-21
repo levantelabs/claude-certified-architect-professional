@@ -18,7 +18,7 @@ How it works (same idea as the Study Studio's adaptive plan):
     two domains with the highest need (blueprint weight × unseen share × weakness).
   * The day before the exam is a full timed mock; the exam day is light review;
     with 5+ days left there is a 20-item checkpoint mock halfway.
-The exam guide comes from the date: before 2026-12-07 the November guide applies.
+Weights follow exam guide v1.1 (Dec 7, 2026).
 """
 from __future__ import annotations
 
@@ -30,10 +30,8 @@ from datetime import date, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-GUIDE_SWITCH = date(2026, 12, 7)
 WEIGHTS = {
     "dec7": {1: 18, 2: 13, 3: 21, 4: 17, 5: 16, 6: 7, 7: 8},
-    "nov": {1: 17, 2: 13, 3: 19, 4: 16, 5: 14, 6: 14, 7: 7},
 }
 NAMES = {1: "Solution Design and Architecture", 2: "Claude Models, Prompting, and Context Engineering",
          3: "Integration", 4: "Evaluation, Testing, and Optimization", 5: "Governance, Safety, and Risk Management",
@@ -105,7 +103,7 @@ def build(exam: date, hours: float | None = None, today: date | None = None) -> 
     left = (exam - today).days
     if left < 0:
         return {"error": "exam date is in the past"}
-    guide = "nov" if exam < GUIDE_SWITCH else "dec7"
+    guide = "dec7"
     w = WEIGHTS[guide]
     qs, cards, seen, diag = load()
     lv = levels(qs, diag)
@@ -145,8 +143,7 @@ def build(exam: date, hours: float | None = None, today: date | None = None) -> 
                 "more_hours": {"hours_per_day": need_h, "total_hours": round(required / 60, 1),
                                "effort": "very_high" if need_h >= max(5, hours * 1.5) else "high",
                                "note": f"{need_h} h/day keeps {exam.isoformat()}; the plan re-checks the pace every day"},
-                "move_exam": {"earliest_date": new_date.isoformat(), "days_of_study": need_days,
-                              "guide_after_move": "nov" if new_date < GUIDE_SWITCH else "dec7"},
+                "move_exam": {"earliest_date": new_date.isoformat(), "days_of_study": need_days},
                 "triage": {"covers": triage(w, lv, per_domain, available - (required - sum(per_domain.values())))},
             }
         if baseline is not None and baseline < 0.4 and left < 7:
@@ -193,8 +190,7 @@ def build(exam: date, hours: float | None = None, today: date | None = None) -> 
                                      + len(focus) * LESSON_MIN / 2 + extra + (CHECKPOINT_MIN if mock else 0)))
         days.append(day)
     plan = {"exam": exam.isoformat(), "days_left": left, "guide": guide, "weights": w, "levels": lv,
-            "guide_note": ("Exam before 2026-12-07: November guide (63 items; D6 weighs 14%)." if guide == "nov"
-                           else "Exam guide v1.1 (Dec 7, 2026): 70 items, 60 scored."),
+            "guide_note": "Exam guide v1.1 (Dec 7, 2026): 70 items, 60 scored.",
             "feasibility": feas, "days": days}
     if hours:
         plan["over_budget_days"] = [x["date"] for x in days if x["minutes"] > hours * 60]
@@ -230,7 +226,7 @@ def to_markdown(plan: dict, hours: float | None) -> str:
     if "options" in f:
         o = f["options"]
         out += ["", "Options:", f"- Study {o['more_hours']['hours_per_day']} h/day and keep the date.",
-                f"- Move the exam to {o['move_exam']['earliest_date']} or later (guide: {o['move_exam']['guide_after_move']}).",
+                f"- Move the exam to {o['move_exam']['earliest_date']} or later.",
                 "- Triage: " + ", ".join(f"D{x['domain']} {int(x['coverage'] * 100)}%" for x in o["triage"]["covers"])]
     if f.get("warning"):
         out.append(f"\n⚠️ {f['warning']}")

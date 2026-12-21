@@ -1,6 +1,6 @@
 # Module 06 — Stakeholder Communication and Lifecycle Management (7%)
 
-> A small domain in the Dec 7 guide (7%, ~4 items), but it was **14%** in the November guide. If you sit the exam before Dec 7, also study section 3.4. The questions are almost always **artifact reviews**: an SLA, an ADR, or a handoff package with a flaw you have to find.
+> A small domain (7%, ~4 items). The questions are almost always **artifact reviews**: an SLA, an ADR, or a handoff package with a flaw you have to find.
 
 ## 1. Blueprint objectives covered
 
@@ -9,7 +9,6 @@
 | D6.1 | Unsupportable Commitments in Requirements and SLAs | Spot the commitment the architecture cannot meet and the clarification/change that resolves it. |
 | D6.2 | Architecture Decision Records | Review an ADR that ignores a constraint; make the trade-off and residual risk explicit **without overpromising** model behavior. |
 | D6.3 | Operational Handoff Completeness | Find the missing assumption, dependency, or runbook item that would block the receiving team. |
-| (Nov) | Discovery, trade-offs, expectations/SLAs, lifecycle | Content from the November guide (section 3.4). |
 
 ## 2. Mind map
 
@@ -140,7 +139,7 @@ For operations, security, cost, and dependent teams.
 - Proposing to "monitor quality" with no threshold or alert recipient.
 - Considering "we use the latest-model alias" sufficient (it is not a pinned version; it changes without re-evaluation).
 
-### 3.4 November guide content (14%): discovery, trade-offs, expectations, and lifecycle
+### 3.4 Background for D6.1–D6.3: discovery, trade-offs, expectations, and lifecycle
 
 **Structured discovery — minimum questions**
 

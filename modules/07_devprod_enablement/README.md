@@ -10,11 +10,6 @@
 | D7.2 | Agent SDK and Claude Code Configuration |
 | D7.3 | Accountability for AI-Generated Code |
 
-**Guide in effect before Dec 7 (November version).** If you sit the exam before then, the domain was phrased as generic tasks; this module covers them as follows:
-- *Configuring Claude tools for teams* → D7.1 (plugins, marketplace, managed settings) and D7.2 (permissions, hooks, subagents).
-- *Improving developer workflows* → packaged Skills and slash commands, specialized subagents, headless in CI.
-- *Supporting debugging and operational issue resolution* → `claude -p` in pipelines, `--output-format json/stream-json` for diagnosis (`system/init` events with `plugin_errors` / `mcp_server_errors`, `permission_denials`), `/status` and `claude doctor` to find out which configuration was loaded.
-
 ## 2. Mind map
 
 - **D7.1 — Distribute**: a team workflow is packaged as a **plugin** (skills, hooks, subagents, commands, MCP config), published to a **marketplace**, and the organization uses **managed settings** to decide what is enforced (allowed sources, mandatory plugins, deny rules, prohibited modes) and what each team chooses (which extra plugins it enables, its project allow rules).

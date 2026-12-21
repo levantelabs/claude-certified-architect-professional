@@ -45,7 +45,7 @@ The method follows what learning research supports: active recall, spaced repeti
 | 6 · Stakeholder Communication and Lifecycle Management | 7% | [06_stakeholder_lifecycle](modules/06_stakeholder_lifecycle/) |
 | 7 · Developer Productivity and Operational Enablement | 8% | [07_devprod_enablement](modules/07_devprod_enablement/) |
 
-Objective details, checklist, and differences from the November guide: **[docs/exam-blueprint.md](docs/exam-blueprint.md)**.
+Objective details and checklist: **[docs/exam-blueprint.md](docs/exam-blueprint.md)**.
 
 ## Getting started in Claude Code (recommended)
 
@@ -56,7 +56,7 @@ Open the repo in Claude Code and say hi. On the first session Claude runs the `s
 3. It builds your personal workspace in `my/` (git-ignored): `profile.json`, a day-by-day `PLAN.md` in your language, and a glossary of the English exam terms if you study in another language.
 3. Every later session opens with today's tasks and days left. Claude coaches in your language (quizzing, Socratic hints, Feynman grading), while the materials stay in English like the exam.
 
-Change your date or pace any time with `/study-setup`. The plan comes from `python tools/make_plan.py --exam YYYY-MM-DD`, which uses the same algorithm as the Study Studio. If the exam is before Dec 7, 2026, it switches to the November guide weights automatically.
+Change your date or pace any time with `/study-setup`. The plan comes from `python tools/make_plan.py --exam YYYY-MM-DD`, which uses the same algorithm as the Study Studio.
 
 ## Getting started (manual)
 

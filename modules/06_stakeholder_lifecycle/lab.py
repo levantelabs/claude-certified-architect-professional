@@ -13,7 +13,7 @@
 # **Estimated cost:** exercises 1-3 and 5 use no API. Exercise 4: 3 calls to `claude-opus-5-5` with `effort="medium"`
 # (a few cents, < USD 0.20).
 #
-# **Blueprint objectives:** D6.1, D6.2, D6.3 (plus discovery/lifecycle from the November guide).
+# **Blueprint objectives:** D6.1, D6.2, D6.3.
 
 # %%
 import sys

@@ -2,7 +2,7 @@
 
 > Official source: *Claude Certified Architect – Professional Exam Guide* (Anthropic Partner Academy → Certifications → Architect – Professional).
 > This file is **our own English-language summary** for study purposes; when in doubt, the official guide prevails.
-> Guide in effect for exams **from Dec 7, 2026: v1.1 (Dec 7)**. Through Dec 6, the November version applies (see the differences at the end).
+> Guide in effect for exams **from Dec 7, 2026: v1.1 (Dec 7)**.
 
 ## Exam facts (v1.1, effective Dec 7, 2026)
 
@@ -88,19 +88,6 @@ Check `[x]` when you can **explain the decision and its trade-off out loud witho
 - [ ] **D7.1 Packaging and Distributing Claude Code Workflows** — plugin (skills, hooks, subagents, commands, MCP config), marketplace, and managed settings; what is enforced centrally and what each team decides so that unattended execution is safe.
 - [ ] **D7.2 Agent SDK and Claude Code Configuration** — permission modes (`default`, `acceptEdits`, `plan`, `auto`, `dontAsk`, `bypassPermissions`), hooks, subagent definitions, headless/CI operation.
 - [ ] **D7.3 Accountability for AI-Generated Code** — the review control that preserves human ownership of generated code.
-
-## Differences: November guide → Dec 7
-
-| Change | Nov 2026 | Dec 7, 2026 |
-|---|---|---|
-| Items | 63 | 70 (60 scored + 10 unscored) |
-| D1 / D3 / D4 / D5 | 17 / 19 / 16 / 14 % | 18 / 21 / 17 / 16 % |
-| D6 Stakeholder | **14%** | **7%** |
-| D7 DevProd | 7% | 8% |
-| Objectives | Generic task list | Concrete skills focused on **analyzing artifacts** and choosing controls |
-| Explicit new content | — | Managed Agents, Microsoft Foundry, agent runtimes, effort, context editing / memory / compaction, Claude Code permission modes, plugins/marketplace, idempotency, LLM-as-judge bias, model version migration |
-
-> If you sit the exam **before Dec 7**, increase the weight you give D6 (discovery, communicating trade-offs, SLAs, documentation, lifecycle phases) and reduce D3 somewhat.
 
 ## Style of the official sample questions (patterns to internalize)
 1. **Identify the binding constraint** (e.g., data residency with existing attestations) and accept the trade-off it imposes (feature lag, owning the runtime). Be wary of "every requirement is met with no trade-off."

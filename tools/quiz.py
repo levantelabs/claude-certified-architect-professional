@@ -2,7 +2,7 @@
 
 Commands:
   python tools/quiz.py practice [-d 3] [-o D3.8] [-n 10] [--tutor]   adaptive practice
-  python tools/quiz.py mock [--guide dec7|nov] [-n 60]               timed, weighted mock exam
+  python tools/quiz.py mock [-n 60]                                 timed, weighted mock exam
   python tools/quiz.py review                                         spaced repetition (Leitner) of what is due today
   python tools/quiz.py stats                                          report by domain/objective + readiness
   python tools/quiz.py validate                                       validates the question bank
@@ -32,7 +32,6 @@ PROGRESS_FILE = ROOT / "progress" / "progress.json"
 
 WEIGHTS = {
     "dec7": {1: 18, 2: 13, 3: 21, 4: 17, 5: 16, 6: 7, 7: 8},
-    "nov": {1: 17, 2: 13, 3: 19, 4: 16, 5: 14, 6: 14, 7: 7},
 }
 DOMAIN_NAMES = {
     1: "Solution Design & Architecture",
@@ -266,9 +265,9 @@ def scaled_estimate(pct: float) -> int:
 
 def cmd_mock(args) -> None:
     bank, p = load_bank(), load_progress()
-    weights = WEIGHTS[args.guide]
+    weights = WEIGHTS["dec7"]
     questions = weighted_sample(bank, args.n, weights)
-    minutes = round(120 * len(questions) / 70) if args.guide == "dec7" else round(120 * len(questions) / 63)
+    minutes = round(120 * len(questions) / 70)
     print(f"Mock exam: {len(questions)} questions, {minutes} min (real pace ≈1.7 min/item). No feedback until the end.")
     if safe_input("Press Enter to start…") is None:
         return
@@ -291,7 +290,7 @@ def cmd_mock(args) -> None:
     print(f"Time: {elapsed:.0f} of {minutes} min.  Weighted accuracy: {100 * pct_weighted:.0f}%")
     print(f"Estimated scaled score (linear, for guidance only): {est}/1000 → {'PASS' if est >= 720 else 'FAIL'} (cutoff 720)")
     p["mocks"].append({"date": date.today().isoformat(), "n": len(results), "pct": pct_weighted,
-                       "est": est, "minutes": round(elapsed), "guide": args.guide})
+                       "est": est, "minutes": round(elapsed), "guide": "dec7"})
     save_progress(p)
     if (safe_input("\nSee explanations for the ones you missed? (y/Enter): ") or "").strip().lower() == "y":
         for q, ok, picks in results:
@@ -516,7 +515,6 @@ def main() -> None:
     sp.add_argument("-n", type=int, default=10)
     sp.add_argument("--tutor", action="store_true", help="offers a Claude tutor when you miss a question (uses the API)")
     sm = sub.add_parser("mock")
-    sm.add_argument("--guide", choices=["dec7", "nov"], default="dec7")
     sm.add_argument("-n", type=int, default=60)
     sr = sub.add_parser("review")
     sr.add_argument("--tutor", action="store_true")
