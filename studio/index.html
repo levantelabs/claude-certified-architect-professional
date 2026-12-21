@@ -250,7 +250,7 @@ function s(tag, a) { const el = document.createElementNS(NS, tag); for (const [k
 const ICONS = {
   today: "M3 12h4l3-8 4 16 3-8h4", sprint: "M13 2 4 14h7l-1 8 9-12h-7z", drill: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 5a4 4 0 1 0 0 8 4 4 0 0 0 0-8z",
   cards: "M4 6h12v14H4zM8 3h12v14", mock: "M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z", rules: "M5 4h11l3 3v13H5zM9 10h7M9 14h7M9 18h4",
-  explain: "M4 5h16v11H9l-5 4z"
+  explain: "M4 5h16v11H9l-5 4z", review: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zm10-3a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"
 };
 function icon(name) { const sv = s("svg", { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" }); sv.append(s("path", { d: ICONS[name] })); return sv; }
 const pct = x => x == null ? "—" : Math.round(x * 100) + "%";
@@ -629,8 +629,46 @@ function PlanPanel() {
   return sec;
 }
 
+/* ---------- quick review: every question with its answer already shown ---------- */
+function Review(main) {
+  const st = ctx.review || (ctx.review = { d: 0, i: 0 });
+  const list = Q.filter(q => !st.d || q.domain === st.d).sort((a, b) => a.domain - b.domain || a.id.localeCompare(b.id));
+  st.i = Math.max(0, Math.min(st.i, list.length - 1));
+  const q = list[st.i];
+  const step = n => { st.i = Math.max(0, Math.min(list.length - 1, st.i + n)); render(); window.scrollTo(0, 0); };
+  const sel = h("select", { "aria-label": "Domain", onchange: e => { st.d = +e.target.value; st.i = 0; render(); } },
+    h("option", { value: 0 }, `All domains · ${Q.length}`), META.domains.map(d => h("option", { value: d.id }, `D${d.id} · ${d.short} · ${Q.filter(x => x.domain === d.id).length}`)));
+  sel.value = String(st.d);
+  main.append(h("h1", null, "Quick review"), h("p", { class: "lede" }, "Every practice question with the answer already marked, why it is right, and the trap in each other option. Read, then move on. Nothing is scored here; use Sprint or Mock to test yourself."));
+  const prev = h("button", { class: "btn", type: "button", disabled: st.i === 0, onclick: () => step(-1) }, h("kbd", null, "←"), " Back");
+  const next = h("button", { class: "btn ink", type: "button", disabled: st.i === list.length - 1, onclick: () => step(1) }, "Next ", h("kbd", null, "→"));
+  const bar = () => h("div", { class: "row", style: "margin:12px 0" }, prev.cloneNode(true), h("span", { class: "mono small" }, `${st.i + 1} / ${list.length}`), h("span", { class: "spacer" }), next.cloneNode(true));
+  main.append(h("div", { class: "row" }, sel, h("span", { class: "spacer" }), h("span", { class: "small muted" }, "Keys: → or Space next · ← back")));
+  if (!q) return;
+  const top = bar(); main.append(top);
+  const card = h("article", { class: "qcard" });
+  card.append(h("div", { class: "qmeta" }, domChip(q.domain), h("span", { class: "chip" }, q.objective + " · " + objTitle(q.objective)), h("span", { class: "spacer" }), h("span", { class: "diff" }, q.id)));
+  card.append(h("div", { class: "scen" }, scenarioNodes(q.scenario)), h("div", { class: "qtext" }, q.question));
+  if (q.select > 1) card.append(h("div", { class: "selhint" }, `Select ${q.select}.`));
+  const opts = h("div", { class: "opts" });
+  for (const L of Object.keys(q.options)) {
+    const right = q.answer.includes(L);
+    const b = h("div", { class: "opt " + (right ? "ok" : "") }, h("span", { class: "opt-l" }, L), h("span", { class: "opt-t" }, q.options[L],
+      !right ? h("span", { class: "why" }, q.traps && q.traps[L] ? [trapChip(q.traps[L]), " "] : null, (q.distractors || {})[L] || "") : null));
+    opts.append(b);
+  }
+  card.append(opts, h("div", { class: "debrief" }, h("div", { class: "box" }, h("h4", null, `Why ${q.answer.join(" + ")}`), h("p", null, q.rationale))));
+  main.append(card);
+  const bottom = bar(); main.append(bottom);
+  for (const r of [top, bottom]) { const bs = r.querySelectorAll("button"); bs[0].onclick = () => step(-1); bs[1].onclick = () => step(1); }
+  KEY = e => {
+    if (e.key === "ArrowRight" || e.key === " " || e.key === "Enter") { e.preventDefault(); step(1); }
+    else if (e.key === "ArrowLeft") { e.preventDefault(); step(-1); }
+  };
+}
+
 /* ---------- navigation ---------- */
-const VIEWS = [["today", "Today"], ["sprint", "Sprint"], ["drill", "Drill"], ["cards", "Cards"], ["mock", "Mock"], ["rules", "Rules"], ["explain", "Explain"]];
+const VIEWS = [["today", "Today"], ["sprint", "Sprint"], ["drill", "Drill"], ["cards", "Cards"], ["mock", "Mock"], ["review", "Review"], ["rules", "Rules"], ["explain", "Explain"]];
 let view = "today", KEY = null, TICK = null;
 const ctx = {}; // per-view transient state
 function go(v, opts) { view = v; Object.assign(ctx, { [v]: opts || null }); render(); $("#main").focus({ preventScroll: true }); window.scrollTo(0, 0); }
@@ -649,7 +687,7 @@ function render() {
   PLANCACHE = buildPlan();
   renderNav();
   const main = $("#main"); main.replaceChildren();
-  ({ today: Today, sprint: Sprint, drill: Drill, cards: Cards, mock: Mock, rules: Rules, explain: Explain })[view](main);
+  ({ today: Today, sprint: Sprint, drill: Drill, cards: Cards, mock: Mock, review: Review, rules: Rules, explain: Explain })[view](main);
 }
 document.addEventListener("keydown", e => {
   if (!KEY || e.metaKey || e.ctrlKey || e.altKey) return;
