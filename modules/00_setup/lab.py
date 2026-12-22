@@ -26,7 +26,7 @@ for model_id in MODELS.values():
 
 # %% [markdown]
 # ## 2. One call and its anatomy
-# Pay attention to: `stop_reason`, the block types in `content` (with Opus 5.5, *thinking* is always on),
+# Pay attention to: `stop_reason`, the block types in `content` (with Opus 5.6, *thinking* is always on),
 # and `usage`.
 
 # %%

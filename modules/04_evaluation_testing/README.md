@@ -202,7 +202,7 @@ quality floor. Order: **lossless levers first**, then *trade-offs*, one at a tim
 
 Useful formulas:
 - **Hit rate** = `cache_read / (input + cache_write + cache_read)`.
-- **Cost/request** = `input·p_in + cache_write·p_in·1.25 (5 min) + cache_read·p_cache + output·p_out` (on Opus 5.5, cache reads cost $0.20/MTok = 0.05× input).
+- **Cost/request** = `input·p_in + cache_write·p_in·1.25 (5 min) + cache_read·p_cache + output·p_out` (on Opus 5.6 and 5.5, cache reads cost $0.20/MTok = 0.05× input).
 - **Task time** ≈ `calls × TTFT + output_tokens / speed + time outside the model`.
 
 Example with [`telemetry_cost_latency.md`](artifacts/telemetry_cost_latency.md): in W42 the hit rate drops from 79% to 2%
@@ -237,9 +237,22 @@ tools deterministically. Zero quality impact.
 | Prompts that ask for visible reasoning in the answer may be declined (`reasoning_extraction`) | Behavior | Remove those instructions; read `thinking` with `display: "summarized"` |
 | Price $4/$20 per MTok (vs $5/$25), cache read $0.20/MTok | Cost | Re-baseline cost per task; keeping the cache warm matters more |
 
-Another real case from the same calendar: `claude-sonnet-4-5-20250929` is listed as deprecated with retirement on
-**Nov 30, 2026** and replacement `claude-sonnet-5-5` (⚠️ Verify in the docs — deprecations page): here you **cannot** defer;
-you must migrate (prefill → `output_config.format`, explicit effort, tokenizer ~30% more tokens) before the date.
+Another real case from the same calendar: `claude-sonnet-4-5-20250929` was deprecated with a retirement date of
+**Nov 30, 2026** and is now retired on the Claude API (the deprecations page currently recommends `claude-sonnet-5-6`).
+A date like that **cannot** be deferred: migrate (prefill → `output_config.format`, explicit effort, tokenizer ~30% more tokens) before it.
+
+**Moving from 5.5 to 5.6** (Opus 5.6 and Sonnet 5.6, released Dec 21, 2026; per-token prices unchanged; the 5.5 models stay available):
+
+| Change | Applies to | Practical consequence |
+|---|---|---|
+| Default effort is `medium` | Sonnet (5.5 was `high`; Opus 5.5 was already `medium`) | Set `effort` explicitly and re-sweep: levels are calibrated differently |
+| `thinking: {"type": "between_tools"}` → 400 | Sonnet | Remove it; thinking is always on |
+| Editing earlier turns of the history → 400 by default | Both | Resend history unchanged and append |
+| `stop_reason: "schema_enforcement_failed"` is possible with structured outputs and strict tools | Both | Check `stop_reason` before parsing or running tool calls |
+| Most nonstandard JSON Schema keywords (e.g. `nullable`) → 400 | Both | Clean up schemas |
+| 30-day data retention required unless eligible to use it under ZDR | Opus | Check the organization's data arrangement before switching |
+| Fast mode not offered on the Claude API | Opus | A route that depends on fast mode cannot just change the model ID |
+| `computer_20251124` rejected | Sonnet (all platforms in scope); Opus on Amazon Bedrock | Move to the computer toolset |
 
 **Procedure**: (1) inventory routes and parameters in use; (2) blocking changes; (3) smoke test and assert on
 `response.model`; (4) paired eval with reps against the baseline, using metrics that don't depend on the old model's outputs;

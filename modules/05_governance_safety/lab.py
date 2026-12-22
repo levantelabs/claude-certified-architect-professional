@@ -9,7 +9,7 @@
 #
 # **Blueprint objectives:** D5.1, D5.2, D5.3, D5.4, D5.5.
 #
-# **Estimated cost:** < $0.10 (3–6 calls to `claude-opus-5-5` at effort `low`). Exercise (c) does not use the API.
+# **Estimated cost:** < $0.10 (3–6 calls to `claude-opus-5-6` at effort `low`). Exercise (c) does not use the API.
 #
 # ⚠️ None of the tools in this lab do anything real: the "executors" only print what they would do.
 

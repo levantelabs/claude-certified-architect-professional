@@ -10,7 +10,7 @@
 #    the answer key** (precision / recall / false positives).
 # 5. **Exercise 5** — rewrite commitments and the residual risk section.
 #
-# **Estimated cost:** exercises 1-3 and 5 use no API. Exercise 4: 3 calls to `claude-opus-5-5` with `effort="medium"`
+# **Estimated cost:** exercises 1-3 and 5 use no API. Exercise 4: 3 calls to `claude-opus-5-6` with `effort="medium"`
 # (a few cents, < USD 0.20).
 #
 # **Blueprint objectives:** D6.1, D6.2, D6.3.
@@ -149,7 +149,7 @@ MY_HANDOFF = set()  # TODO
 # --- SOLUTION ---
 KEY_HANDOFF = {
     "model_not_pinned",            # "the latest available Opus" is resolved on every deployment; classifier without an exact ID
-    "deprecation_undocumented",    # Claude Sonnet 4.5 is deprecated (on the Claude API it retires on Nov 30, 2026;
+    "deprecation_undocumented",    # Claude Sonnet 4.5 is deprecated (on the Claude API it was retired on Nov 30, 2026;
                                    # Bedrock sets its own schedule — the handoff does not document it)
     "evals_without_thresholds",    # there is an eval set and a command, but no threshold and no rule for when it is a release gate
     "prompts_unversioned",         # constants in the code with no versioning/change process

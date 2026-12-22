@@ -2,7 +2,8 @@
 
 > Study scenario dated **Sep 15, 2026**. The model IDs and behavior changes are real per Anthropic's
 > migration guide (Nov 2026); the **metrics are synthetic**. Retirement dates: ⚠️ Verify in the docs — always check the
-> official deprecations page before planning.
+> official deprecations page before planning. Since that date, Claude Sonnet 4.5 has been retired on the Claude API, and
+> Opus 5.6 and Sonnet 5.6 (Dec 21, 2026) have been released; the scenario is kept as of its date.
 
 ## 1. Notice (internal summary from the platform team)
 

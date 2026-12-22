@@ -312,7 +312,7 @@
     "domain": 4,
     "objective": "D4.5",
     "difficulty": 2,
-    "scenario": "HR assistant with RAG over the collective bargaining agreement (claude-opus-5-5). Its system prompt already says: \"Answer only with information from the retrieved documents and cite [doc §n].\" Trace of a case flagged as incorrect:\nretrieval → [CBA-2026 §31, score 0.88: \"Marriage leave: 15 calendar days\"], [CBA-2026 §32, score 0.71: \"Moving leave: 1 day\"]\ntool_calls → none\nanswer → \"You are entitled to 20 calendar days of marriage leave [CBA-2026 §31].\"",
+    "scenario": "HR assistant with RAG over the collective bargaining agreement (claude-opus-5-6). Its system prompt already says: \"Answer only with information from the retrieved documents and cite [doc §n].\" Trace of a case flagged as incorrect:\nretrieval → [CBA-2026 §31, score 0.88: \"Marriage leave: 15 calendar days\"], [CBA-2026 §32, score 0.71: \"Moving leave: 1 day\"]\ntool_calls → none\nanswer → \"You are entitled to 20 calendar days of marriage leave [CBA-2026 §31].\"",
     "question": "What is the root cause and the appropriate corrective action?",
     "select": 1,
     "options": {

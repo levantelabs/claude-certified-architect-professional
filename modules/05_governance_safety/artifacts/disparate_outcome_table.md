@@ -2,7 +2,7 @@
 
 > Synthetic data for D5.6 and the "ethical AI" item (bias / fairness / transparency).
 
-**System.** Enerbia (an electricity retailer) uses `claude-sonnet-5-5` to flag complaints as `high` priority
+**System.** Enerbia (an electricity retailer) uses `claude-sonnet-5-6` to flag complaints as `high` priority
 (call back in < 24 h) or `normal` (response within 5 days). An external audit labeled the **actual urgency**
 (service disconnection, vulnerable customer, billing error > €500) on a sample of 2,200 complaints.
 

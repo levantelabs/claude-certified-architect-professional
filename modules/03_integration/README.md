@@ -89,7 +89,7 @@
 | top-k ↓ | may ↓ | ↓ slightly | ↓ | Noise in the context, recall to spare |
 | **Reranking** (retrieve ~150, keep ~20) | ↑ context precision | ↑ (+ one step) | ↑ | Recall is good but the useful chunks don't reach the top |
 | **Model tier** ↓ (Opus → Sonnet → Haiku) | ↓ on hard tasks | ↓ | ↓ | There is headroom above the quality floor measured with evals |
-| **Effort** ↓ (`output_config.effort`) | ↓ on complex reasoning | ↓ | ↓ | Simple task with surplus *thinking* (Opus 5.5 always thinks; modulate it with effort) |
+| **Effort** ↓ (`output_config.effort`) | ↓ on complex reasoning | ↓ | ↓ | Simple task with surplus *thinking* (Opus 5.6 always thinks; modulate it with effort) |
 | **Prompt caching** (stable prefix) | = | ↓ TTFT with long prefixes | ↓ (reads ~0.1x) | Large repeated prefix (system, tools, corpus) |
 | **Parallelize** independent calls (parallel tool calls or deterministic *prefetch*) | = | ↓ large if sequential calls dominate | = | Independent lookups chained for no reason |
 | **Programmatic tool calling** | = or ↑ (less noise) | ↓ (fewer round trips) | ↓ | Many chained calls or large intermediate results |

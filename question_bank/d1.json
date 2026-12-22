@@ -312,14 +312,14 @@
     "domain": 1,
     "objective": "D1.5",
     "difficulty": 2,
-    "scenario": "A publisher is digitizing its archive: 300,000 articles to classify into a 40-topic taxonomy, with entity extraction. Deadline: 3 weeks. Maximum budget: USD 2,500. They use the Claude API. Eval (500 articles, acceptance threshold 92%): Haiku 5.5 93%, Sonnet 5.5 95%, Opus 5.5 96%. Estimated cost with standard synchronous calls: Haiku USD 300, Sonnet USD 6,000, Opus USD 12,000. There is no immediacy requirement.",
+    "scenario": "A publisher is digitizing its archive: 300,000 articles to classify into a 40-topic taxonomy, with entity extraction. Deadline: 3 weeks. Maximum budget: USD 2,500. They use the Claude API. Eval (500 articles, acceptance threshold 92%): Haiku 5.5 93%, Sonnet 5.6 95%, Opus 5.6 96%. Estimated cost with standard synchronous calls: Haiku USD 300, Sonnet USD 6,000, Opus USD 12,000. There is no immediacy requirement.",
     "question": "Which option maximizes value under the constraints?",
     "select": 1,
     "options": {
-      "A": "Opus 5.5 via Message Batches, because it is the most accurate and the batch discount brings it close to the budget.",
+      "A": "Opus 5.6 via Message Batches, because it is the most accurate and the batch discount brings it close to the budget.",
       "B": "Haiku 5.5 via Message Batches: it clears the threshold and leaves budget headroom for human sampling.",
-      "C": "Synchronous Sonnet 5.5 with prompt caching of the taxonomy, as a balance between accuracy and project cost.",
-      "D": "Haiku 5.5 to classify and Opus 5.5 to extract entities from every article, combining both tiers."
+      "C": "Synchronous Sonnet 5.6 with prompt caching of the taxonomy, as a balance between accuracy and project cost.",
+      "D": "Haiku 5.5 to classify and Opus 5.6 to extract entities from every article, combining both tiers."
     },
     "answer": [
       "B"
@@ -351,14 +351,14 @@
     "domain": 1,
     "objective": "D1.5",
     "difficulty": 3,
-    "scenario": "A contact center wants to reduce average handle time (AHT) with an assistant that suggests replies to the human agent while they are talking to the customer. Business requirement: the suggestion must appear with p95 < 2.5 s; if it arrives later, the agent does not use it and its value is zero. Quality eval (threshold: 85% acceptable suggestions) and measured latency:\n- Opus 5.5, effort medium: 94%, p95 6.1 s\n- Sonnet 5.5, effort low: 90%, p95 2.9 s\n- Haiku 5.5, effort low: 87%, p95 1.4 s",
+    "scenario": "A contact center wants to reduce average handle time (AHT) with an assistant that suggests replies to the human agent while they are talking to the customer. Business requirement: the suggestion must appear with p95 < 2.5 s; if it arrives later, the agent does not use it and its value is zero. Quality eval (threshold: 85% acceptable suggestions) and measured latency:\n- Opus 5.6, effort medium: 94%, p95 6.1 s\n- Sonnet 5.6, effort low: 90%, p95 2.9 s\n- Haiku 5.5, effort low: 87%, p95 1.4 s",
     "question": "Which decision maximizes the business outcome?",
     "select": 1,
     "options": {
       "A": "Haiku 5.5 with effort low and streaming: it meets the quality threshold and the SLA, the binding constraint here.",
-      "B": "Opus 5.5 with effort medium, because its higher suggestion quality will pay off in end-customer satisfaction.",
-      "C": "Sonnet 5.5 with effort low, as a balance between quality and latency even though it slightly exceeds the p95 target.",
-      "D": "Opus 5.5 with fast mode, to cut latency while keeping the best quality measured in the suggestion eval."
+      "B": "Opus 5.6 with effort medium, because its higher suggestion quality will pay off in end-customer satisfaction.",
+      "C": "Sonnet 5.6 with effort low, as a balance between quality and latency even though it slightly exceeds the p95 target.",
+      "D": "Opus 5.6 with fast mode, to cut latency while keeping the best quality measured in the suggestion eval."
     },
     "answer": [
       "A"
@@ -367,7 +367,7 @@
     "distractors": {
       "B": "It misses the SLA by a wide margin (6.1 s); the higher quality never materializes if the agent does not see the suggestion in time.",
       "C": "It exceeds the 2.5 s p95; 'slightly' outside the SLA means a meaningful share of suggestions arrives too late.",
-      "D": "No measurement shows that fast mode brings 6.1 s down below 2.5 s, and it makes every call more expensive; it is a decision without evidence."
+      "D": "Fast mode for Opus 5.6 is not available on the Claude API (only through Claude Models on Google Cloud), no measurement shows that it brings 6.1 s below 2.5 s, and where offered it costs more per token."
     },
     "traps": {
       "B": "wrong-binding-constraint",

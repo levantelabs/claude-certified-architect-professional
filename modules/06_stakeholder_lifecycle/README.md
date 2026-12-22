@@ -51,7 +51,7 @@ Common thread: **an LLM system is probabilistic and depends on a provider and on
 | 9 | "Complies with regulation N" (because the model does it right) | Compliance is evidenced by controls (logs, retention, review), not by the model | "Controls C1…Cn that evidence the obligation; compliance owner: role R" |
 
 **Watch out for false positives** (commitments that **are** supportable):
-- "Every output is valid JSON per the schema" → supportable with **structured outputs** (guarantees format, not truthfulness).
+- "Every output is valid JSON per the schema" → supportable with **structured outputs** as a format commitment, not truthfulness: validate `stop_reason` and route the requests that return no conforming output (5.6 models can end with `schema_enforcement_failed`).
 - "Every denial goes through a human before it is communicated" → supportable with a **gate in code**.
 - "If the provider does not respond within 10 s, the user gets 'we will review this within 24 h'" → supportable: it is your own behavior.
 
@@ -189,7 +189,7 @@ The three artifacts in [`artifacts/`](artifacts/) belong to this case:
 
 1. **SLA (D6.1)**: promises identical answers, 100% accuracy, p99 < 800 ms on a shared surface, a fixed cost, and a 4-year model freeze. The JSON-format and human-review-of-denials commitments **are** supportable. Resolution: reword with an eval set, percentiles measured at the edge, a budget with alerts, and a model migration plan.
 2. **ADR (D6.2)**: chooses Managed Agents on the Claude API, ignoring that the discovery notes pin data custody to the customer's AWS account on Bedrock; states "Claude makes no extraction errors with structured outputs"; no alternatives, no residual risk, no review triggers, no mention that it is beta. Resolution: explicit binding constraint → self-hosted runtime on Bedrock, trade-off (feature lag, operating the runtime), and residual risk with an owner.
-3. **Handoff (D6.3)**: the classifier uses Claude Sonnet 4.5, which is **deprecated** (on the Claude API it retires on Nov 30, 2026; Bedrock sets its own schedule, and the handoff documents neither the exact ID nor the date); the main model is "the latest available" on every deployment; eval suite without thresholds; prompts in the code without versioning; no quotas, no alerts, no on-call, no fallback, and no budget; the API key lives in a `.env` file on a personal server.
+3. **Handoff (D6.3)**: the classifier uses Claude Sonnet 4.5, which at the handoff date is **deprecated** (on the Claude API it was retired on Nov 30, 2026; Bedrock sets its own schedule, and the handoff documents neither the exact ID nor the date); the main model is "the latest available" on every deployment; eval suite without thresholds; prompts in the code without versioning; no quotas, no alerts, no on-call, no fallback, and no budget; the API key lives in a `.env` file on a personal server.
 
 ---
 

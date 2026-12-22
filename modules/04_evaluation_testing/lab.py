@@ -9,11 +9,11 @@
 #
 # **Blueprint objectives:** D4.1, D4.2, D4.3, D4.4, D4.5 (and D4.6 when reading `usage`).
 #
-# **Estimated cost:** ≈ $0.50–$1 (60 calls to `claude-opus-5-5` at effort `low` + ~70 judge calls to
-# `claude-sonnet-5-5` at effort `low`). Exercises 5 and 6 do not call the API.
+# **Estimated cost:** ≈ $0.50–$1 (60 calls to `claude-opus-5-6` at effort `low` + ~70 judge calls to
+# `claude-sonnet-5-6` at effort `low`). Exercises 5 and 6 do not call the API.
 #
 # **Why is the judge `MODELS["sonnet"]` and not the default model?** Two reasons the exam rewards:
-# 1. **Self-preference (D4.3):** the system under test is `claude-opus-5-5`; using *the same model* as the judge is the
+# 1. **Self-preference (D4.3):** the system under test is `claude-opus-5-6`; using *the same model* as the judge is the
 #    anti-pattern. A different tier reduces (but does not eliminate: same family) that bias. In production, also
 #    **calibrate against human labels** and, for close decisions, consider a judge from another family or a panel.
 # 2. **Cost (D4.6):** the judge runs on every case × repetition; with atomic, verifiable criteria, a cheaper
@@ -120,7 +120,7 @@ def first_text(response) -> str:
 def run_case(config_key: str, case: dict) -> dict:
     r = client.messages.create(
         model=SUT_MODEL,
-        max_tokens=4000,                       # leaves room for thinking (always on in Opus 5.5)
+        max_tokens=4000,                       # leaves room for thinking (always on in Opus 5.6)
         system=CONFIGS[config_key],
         output_config={"effort": "low", "format": {"type": "json_schema", "schema": OUTPUT_SCHEMA}},
         messages=[{"role": "user", "content": case["email"]}],
@@ -130,6 +130,8 @@ def run_case(config_key: str, case: dict) -> dict:
         return {**row, "status": "refusal", "output": None}
     if r.stop_reason == "max_tokens":
         return {**row, "status": "truncated", "output": None}
+    if r.stop_reason == "schema_enforcement_failed":
+        return {**row, "status": "bad_json", "output": None}
     try:
         return {**row, "status": "ok", "output": json.loads(first_text(r))}
     except json.JSONDecodeError:

@@ -1,6 +1,6 @@
 # Module 02 — Claude Models, Prompting, and Context Engineering (13%)
 
-> ~8 scored items out of 60. This is the "back-of-the-envelope" domain: many questions are solved with a single multiplication (tokens × price × volume) and by knowing **what invalidates the cache**. Prices and model behaviors were verified against the local API reference (Nov 2026); confirm them on the pricing page before using them outside the exam.
+> ~8 scored items out of 60. This is the "back-of-the-envelope" domain: many questions are solved with a single multiplication (tokens × price × volume) and by knowing **what invalidates the cache**. Model IDs, prices, and default effort were checked against the official docs on Dec 22, 2026; confirm them on the pricing page before using them outside the exam. The v1.1 exam guide names no model version (see [the blueprint](../../docs/exam-blueprint.md)).
 
 ## 1. Blueprint objectives covered
 
@@ -29,12 +29,12 @@
 
 | Model (ID) | Input / Output USD per MTok | Cache read | Default effort | When it wins |
 |---|---|---|---|---|
-| Claude Fable 5.2 (`claude-fable-5-2`) | 8 / 40 | 0.20 (0.025×) | `high` (thinking always on) | Very demanding reasoning and long-horizon agents **when Opus at high effort still falls short** of the quality floor. Requires 30-day retention (not suitable for ZDR orgs) |
-| Claude Opus 5.5 (`claude-opus-5-5`) | 4 / 20 | 0.20 (0.05×) | `medium` (thinking cannot be disabled) | Recommended default: agentic coding, knowledge work, analysis. Starting point before moving up or down |
-| Claude Sonnet 5.5 (`claude-sonnet-5-5`) | 2 / 10 | 0.10 (0.05×) | `high` | High-volume production with near-Opus quality; agents with many tools |
-| Claude Haiku 5.5 (`claude-haiku-5-5`) | 0.10 / 0.50 (prompt ≤ 100K tok); 0.50 / 2.50 above that | ~0.1× (⚠️ Verify in the docs) | `medium` | Classification, routing, extraction, cheap subagents; tasks with **verifiable** output and critical latency |
+| Claude Fable 5.2 (`claude-fable-5-2`) | 8 / 40 | 0.20 (0.025×) | `high` (thinking always on) | Very demanding reasoning and long-horizon agents **when Opus at high effort still falls short** of the quality floor. Requires 30-day retention (not available under legacy ZDR unless Anthropic authorizes it) |
+| Claude Opus 5.6 (`claude-opus-5-6`) | 4 / 20 | 0.20 (0.05×) | `medium` (thinking cannot be disabled) | Recommended default: agentic coding, knowledge work, analysis. Starting point before moving up or down. Requires 30-day retention unless the org qualifies to use it under ZDR |
+| Claude Sonnet 5.6 (`claude-sonnet-5-6`) | 2 / 10 | 0.10 (0.05×) | `medium` (thinking cannot be disabled) | High-volume production with near-Opus quality; agents with many tools |
+| Claude Haiku 5.5 (`claude-haiku-5-5`) | 0.10 / 0.50 (prompt ≤ 100K tok); 0.50 / 2.50 above that | 0.01 (0.1×); 0.05 above 100K | `medium` | Classification, routing, extraction, cheap subagents; tasks with **verifiable** output and critical latency |
 
-All of them: 1M context, 128K max output, no `temperature`/`top_p`, no *prefill*; forced `tool_choice` returns a 400 on Opus/Sonnet 5.5.
+All of them: 1M context, 128K max output, no `temperature`/`top_p`, no *prefill*; forced `tool_choice` returns a 400 on Opus/Sonnet 5.6 (and 5.5).
 
 **"Why each alternative fails" method** (use it on every tier question):
 1. Compute the cost/day of each candidate with the scenario's tokens.
@@ -45,7 +45,7 @@ All of them: 1M context, 128K max output, no `temperature`/`top_p`, no *prefill*
 | Situation | Option | Why |
 |---|---|---|
 | 2M classifications/day, verifiable output, Haiku eval ≥ threshold | Haiku 5.5 at `low` | Meets quality; any higher tier multiplies cost 20-40× with no measurable benefit |
-| Opus 5.5 at `xhigh` misses the threshold on the hard tail; latency is not binding | Fable 5.2 (via Batch if asynchronous) | The docs recommend starting with Opus and moving up to Fable when the eval at high effort falls short |
+| Opus 5.6 at `xhigh` misses the threshold on the hard tail; latency is not binding | Fable 5.2 (via Batch if asynchronous) | The docs recommend starting with Opus and moving up to Fable when the eval at high effort falls short |
 | Opus quality required but cost is high with a repeated prompt | Opus + caching (don't drop a tier) | Caching is a "free" lever; dropping a model tier changes the quality ceiling |
 | Orchestrator delegating large volumes of independent work | Opus/Fable orchestrates, Haiku/Sonnet as workers | Only pays off when there is "volume to delegate"; in dependent chains, a single model at lower effort usually wins |
 
@@ -87,11 +87,11 @@ All of them: 1M context, 128K max output, no `temperature`/`top_p`, no *prefill*
 |---|---|---|
 | Clear task, the model gets almost everything right | **Zero-shot** with a good specification | Minimal cost; don't add anything |
 | Category boundaries defined by internal convention (house style, subtle labels) | **Few-shot** with *contrastive* examples near the boundary | Conveys what the description cannot; the examples go in the cacheable prefix |
-| Multi-step reasoning errors (calculation, logic, planning) | **Native adaptive thinking + `effort`** | On Opus 5.5 / Sonnet 5.5 / Haiku 5.5 thinking is native; raising effort is more reliable than "think step by step" in the text |
+| Multi-step reasoning errors (calculation, logic, planning) | **Native adaptive thinking + `effort`** | On Opus 5.6 / Sonnet 5.6 / Haiku 5.5 thinking is native; raising effort is more reliable than "think step by step" in the text |
 | Model without thinking available, or a route that must run without thinking | Prompted reasoning (ask for steps in tags before the answer) | Historical alternative; on current models it is usually worse than effort and spends visible tokens |
-| Unparseable JSON, fields with varying names, out-of-range enums | **Structured output**: `output_config={"format": {"type": "json_schema", ...}}` or `client.messages.parse(output_format=Model)`; for tools, `strict: True` | Guaranteed by construction; neither few-shot nor effort provides that |
+| Unparseable JSON, fields with varying names, out-of-range enums | **Structured output**: `output_config={"format": {"type": "json_schema", ...}}` or `client.messages.parse(output_format=Model)`; for tools, `strict: True` | Enforced by construction on completed responses (check `stop_reason`: 5.6 models can end with `schema_enforcement_failed`); neither few-shot nor effort provides that |
 
-API notes the exam may use as a trap: there is no *prefill* (you cannot "start" the response with `{`); there is no `temperature`; `budget_tokens` returns a 400 on Opus 5.5 and Haiku 5.5; `thinking={"type": "disabled"}` returns a 400 on Opus 5.5.
+API notes the exam may use as a trap: there is no *prefill* (you cannot "start" the response with `{`); there is no `temperature`; `budget_tokens` returns a 400 on Opus 5.6 and Haiku 5.5; `thinking={"type": "disabled"}` returns a 400 on Opus 5.6 and Sonnet 5.6 (which also rejects `"between_tools"`).
 
 **Common distractors**
 - "Ask the model to think step by step" to fix broken JSON.
@@ -103,13 +103,13 @@ API notes the exam may use as a trap: there is no *prefill* (you cannot "start" 
 **Core idea.** Cost/call = `uncached_input × p_in + cache_write × p_in × 1.25 + cache_read × p_read + output × p_out`. Multiply by volume. Trim what **does not contribute measured relevant information** (not what "looks big").
 
 **Facts you need to know:**
-- Cache write: **1.25×** input (5-min TTL) or **2×** (1-hour TTL). Read: **~0.1×** generic; **0.05×** on Opus 5.5 and Sonnet 5.5; **0.025×** on Fable 5.2.
-- Minimum cacheable prefix on 5.x models: **512 tokens** (⚠️ Verify in the docs). Below that, the marker doesn't error: you simply get `cache_creation_input_tokens: 0`.
+- Cache write: **1.25×** input (5-min TTL) or **2×** (1-hour TTL). Read: **~0.1×** generic; **0.05×** on Opus and Sonnet 5.6 and 5.5; **0.025×** on Fable 5.2.
+- Minimum cacheable prefix on Fable 5.2, Opus 5.6, Sonnet 5.6, and Haiku 5.5: **512 tokens**. Below that, the marker doesn't error: you simply get `cache_creation_input_tokens: 0`.
 - Render order: **`tools` → `system` → `messages`**. The cache is a *prefix match*: one different byte at position N invalidates everything after it.
 - `input_tokens` is only the uncached remainder. Actual prompt size = `input_tokens + cache_creation_input_tokens + cache_read_input_tokens`.
 - Break-even with a 5-min TTL: 2 requests (1.25 + 0.1 = 1.35 < 2). With a 1-hour TTL: 3 requests.
 
-**Worked arithmetic (Sonnet 5.5, support assistant).** Stable prefix (tools + system) = 20,000 tokens; question = 500; output = 300; 50,000 calls/day; continuous traffic (the 5-min cache stays warm; ~1 write every 5 min = 288/day).
+**Worked arithmetic (Sonnet 5.6, support assistant).** Stable prefix (tools + system) = 20,000 tokens; question = 500; output = 300; 50,000 calls/day; continuous traffic (the 5-min cache stays warm; ~1 write every 5 min = 288/day).
 
 | Item | No cache | With cache |
 |---|---|---|
@@ -156,6 +156,8 @@ Notice: with caching, output becomes almost half of the cost. The next lever is 
 | Tool set built per user / reordered | Tools render at position 0: invalidates everything |
 | Switching models, or top-level `effort`/`thinking` between requests | Cache is per model; effort/thinking invalidate at least the message cache |
 
+On Opus 5.6 and Sonnet 5.6, editing earlier turns in the history you resend returns a 400 by default; append instead of rewriting.
+
 Escape hatches that preserve the cache (5.x models): send a new mid-session instruction as a `{"role": "system", ...}` message inside `messages` instead of editing `system`; per-message effort changes (beta); `tool_addition`/`tool_removal` instead of editing `tools` (beta).
 
 **Modular packaging / Skills.** A Skill is a folder with a `SKILL.md`: only its *description* is in context; the body loads when the task requires it. Use them for task-specific instructions you don't need on every call: they keep the prefix small and **stable**, and they are reused across agents/teams with governance (versioning, review). Trade-off: the model may need an extra turn to load it; validate with the eval.
@@ -171,8 +173,8 @@ Escape hatches that preserve the cache (5.x models): send a new mid-session inst
 
 | Model | Default | Notes |
 |---|---|---|
-| Opus 5.5 | `medium` | Thinking always on; according to Anthropic, `medium` on 5.5 beats Opus 5 at `high` on coding/knowledge work. Set effort explicitly |
-| Sonnet 5.5 | `high` | Recalibrated levels: `low` for chat/classification/extraction, `medium` for agentic coding |
+| Opus 5.6 | `medium` | Thinking always on. Levels are calibrated differently from Opus 5.5: re-run the sweep instead of carrying the level over |
+| Sonnet 5.6 | `medium` (Sonnet 5.5 was `high`) | Thinking always on. Start at `medium` and sweep against your eval |
 | Haiku 5.5 | `medium` | `low` for high volume; at `low` on long agent prompts it may stop early |
 | Fable 5.2 | `high` | — |
 
@@ -195,7 +197,7 @@ Editing and compaction are **intra-session**; memory is **inter-session**. Many 
 
 ## 4. Case study — An insurer's "Policy Assistant"
 
-**Context.** An insurer runs an internal assistant on Sonnet 5.5; 40,000 queries/day from call-center agents; p95 SLA of 6 s; ceiling of $1,000/day. Current bill: ≈ $2,660/day. The team proposes "dropping to Haiku."
+**Context.** An insurer runs an internal assistant on Sonnet 5.6; 40,000 queries/day from call-center agents; p95 SLA of 6 s; ceiling of $1,000/day. Current bill: ≈ $2,660/day. The team proposes "dropping to Haiku."
 
 **Artifact (log of 3 consecutive requests):**
 

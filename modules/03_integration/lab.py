@@ -10,9 +10,9 @@
 # | C | Mini retrieval comparison: full corpus in context vs. keyword top-k vs. chunks with a "contextual" header (accuracy, tokens, and cost) | D3.5, D3.3 |
 # | D | Least-privilege checker over `artifacts/overprivileged_agent_config.json` | D3.1, D3.2 |
 #
-# **Estimated cost:** on the order of **USD 0.10–0.40** (≈ 20 short calls to `claude-opus-5-5` with `effort: "low"`). Parts B (simulation) and D do not call the API.
+# **Estimated cost:** on the order of **USD 0.10–0.40** (≈ 20 short calls to `claude-opus-5-6` with `effort: "low"`). Parts B (simulation) and D do not call the API.
 #
-# **API rules the lab follows:** `tool_choice` set to `auto` (forcing a tool returns 400 on Opus 5.5), tools with `strict: True` and `additionalProperties: False`, no `temperature`, no disabled `thinking`; assistant content is passed back unchanged in the history.
+# **API rules the lab follows:** `tool_choice` set to `auto` (forcing a tool returns 400 on Opus 5.6), tools with `strict: True` and `additionalProperties: False`, no `temperature`, no disabled `thinking`; assistant content is passed back unchanged in the history.
 
 # %%
 import hashlib

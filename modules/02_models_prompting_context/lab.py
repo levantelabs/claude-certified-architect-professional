@@ -6,8 +6,8 @@
 #
 # **Estimated cost:** < $0.30 total (order of magnitude: a few cents per exercise).
 # - (a) caching: 4 calls to Haiku 5.5 with a ~3K-token system prompt → < $0.01
-# - (b) classifier: 12 calls to Opus 5.5 at effort `low` → ~$0.05
-# - (c) effort: 4 calls to Opus 5.5 (`low` vs `high`) → ~$0.05-0.20 (depends on how much it thinks)
+# - (b) classifier: 12 calls to Opus 5.6 at effort `low` → ~$0.05
+# - (c) effort: 4 calls to Opus 5.6 (`low` vs `high`) → ~$0.05-0.20 (depends on how much it thinks)
 # - (d) `count_tokens`: no inference charge (subject to rate limits; ⚠️ Verify in the docs)
 #
 # Exercises: each one has a prompt → a `# TODO` cell → a `# --- SOLUTION ---` cell.
@@ -36,10 +36,10 @@ require_key()
 #
 # We will send **the same long system prompt twice** with `cache_control` on the system block.
 # - 1st call: you should see `cache_creation_input_tokens > 0` (write, ~1.25× input).
-# - 2nd call: you should see `cache_read_input_tokens > 0` (read, ~0.1× input; 0.05× on Opus/Sonnet 5.5).
+# - 2nd call: you should see `cache_read_input_tokens > 0` (read, ~0.1× input; 0.05× on Opus/Sonnet 5.6).
 #
 # We use **Haiku 5.5** because this exercise is about cost and the task is trivial (we are measuring the
-# cache, not quality). The minimum cacheable prefix on 5.x models is 512 tokens; our system prompt is ~3K.
+# cache, not quality). The minimum cacheable prefix on current models is 512 tokens; our system prompt is ~3K.
 
 # %%
 def build_policy_manual() -> str:
@@ -92,7 +92,7 @@ show_usage(r2, "call 2 (reads cache)")
 # %% [markdown]
 # ### Exercise a.2 — Savings at N calls/day
 # Using the measured tokens, compute the daily cost at `N = 50_000` calls/day **without caching** and **with caching**
-# for the model you would use in production (use prices from `PRICES`; try Sonnet 5.5).
+# for the model you would use in production (use prices from `PRICES`; try Sonnet 5.6).
 # Assume continuous traffic: the 5-minute cache is rewritten ~288 times/day.
 # Formula: `prefix × N × p_in` (no cache) vs `prefix × N × p_read + prefix × 288 × p_in × 1.25` (cached).
 
@@ -156,7 +156,7 @@ show_usage(fixed, "time in the user turn")  # cache_read > 0 again (if the entry
 # Expected diagnosis: it is missing **scope** (which categories exist), **format** (free text → not parseable),
 # **edge cases** (two problems in one ticket, another language), and **behavior under uncertainty / out of
 # scope**. Technique: specification + **structured output** (`output_config.format` with a JSON Schema).
-# We use Opus 5.5 at `effort: "low"`: the task is classification, not deep reasoning.
+# We use Opus 5.6 at `effort: "low"`: the task is classification, not deep reasoning.
 
 # %%
 CATEGORIES = ["billing", "technical_issue", "account_access", "feature_request", "out_of_scope"]
@@ -237,7 +237,8 @@ TICKET_SCHEMA = {
 
 # %% [markdown]
 # ### Exercise b.2 — Evaluate the fixed version with structured output
-# `output_config.format` guarantees that the first text block is valid JSON according to the schema.
+# With `output_config.format`, a response that ends with `end_turn` carries JSON that follows the schema.
+# Check `stop_reason` before parsing: 5.6 models can end with `schema_enforcement_failed` and no usable JSON.
 # (Equivalent alternative: `client.messages.parse(..., output_format=PydanticModel)`.)
 
 # %%
@@ -249,8 +250,8 @@ def classify(ticket: str) -> dict:
         output_config={"effort": "low", "format": {"type": "json_schema", "schema": TICKET_SCHEMA}},
         messages=[{"role": "user", "content": ticket}],
     )
-    if r.stop_reason == "refusal":
-        return {"category": "REFUSAL", "priority": "-", "needs_human": True, "reason": str(r.stop_details)}
+    if r.stop_reason != "end_turn":  # refusal, max_tokens, schema_enforcement_failed
+        return {"category": r.stop_reason.upper(), "priority": "-", "needs_human": True, "reason": str(r.stop_details)}
     return json.loads(text_of(r))
 
 
@@ -265,10 +266,10 @@ print(f"Fixed version: {hits}/{len(CASES)}")
 # the next technique would be few-shot with contrastive examples (in the cacheable prefix), not raising effort.
 
 # %% [markdown]
-# ## (c) Effort `low` vs `high` on Opus 5.5 — D2.6 / D2.1
+# ## (c) Effort `low` vs `high` on Opus 5.6 — D2.6 / D2.1
 #
 # Two short problems with a known answer. Compare accuracy, output tokens, latency, and cost.
-# Remember: on Opus 5.5 thinking is always on (do not send `thinking: disabled` or `budget_tokens`);
+# Remember: on Opus 5.6 thinking is always on (do not send `thinking: disabled` or `budget_tokens`);
 # `effort` is the control. Default = `medium`.
 
 # %%

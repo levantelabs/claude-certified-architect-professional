@@ -21,18 +21,20 @@ except ImportError:  # pragma: no cover
 import anthropic
 
 MODELS = {
-    "opus": "claude-opus-5-5",      # repo default
-    "sonnet": "claude-sonnet-5-5",
+    "opus": "claude-opus-5-6",      # repo default
+    "sonnet": "claude-sonnet-5-6",
     "haiku": "claude-haiku-5-5",
     "fable": "claude-fable-5-2",    # the most capable; priced above Opus
 }
 
-# USD per million tokens (input, output, cache_read). Source: public pricing, Nov 2026.
+# USD per million tokens (input, output, cache_read). Source: official pricing page, Dec 22, 2026.
 # Check the pricing page before using these for real decisions.
 PRICES = {
+    "claude-opus-5-6": (4.00, 20.00, 0.20),
+    "claude-sonnet-5-6": (2.00, 10.00, 0.10),
     "claude-opus-5-5": (4.00, 20.00, 0.20),
     "claude-sonnet-5-5": (2.00, 10.00, 0.10),
-    "claude-haiku-5-5": (0.10, 0.50, None),
+    "claude-haiku-5-5": (0.10, 0.50, 0.01),     # prompts up to 100K tokens; higher rates above
     "claude-fable-5-2": (8.00, 40.00, 0.20),
 }
 CACHE_WRITE_MULTIPLIER = 1.25  # 5-min TTL cache write ≈ 1.25x input

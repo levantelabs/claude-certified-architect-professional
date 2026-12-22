@@ -4,14 +4,14 @@
     "domain": 2,
     "objective": "D2.1",
     "difficulty": 2,
-    "scenario": "An insurer routes 2,000,000 messages/day from its app to one of 14 intents. Each call: ~1,500 input tokens (no meaningful shared prefix) and ~50 output tokens. Constraints: cost ≤ $1,000/day; accuracy ≥ 97% on its eval of 2,000 labeled messages; p95 < 1 s. Eval (effort low): Haiku 5.5 97.8%; Sonnet 5.5 98.6%; Opus 5.5 98.9%. Prices in USD/MTok (input/output): Haiku 5.5 0.10/0.50; Sonnet 5.5 2/10; Opus 5.5 4/20.",
+    "scenario": "An insurer routes 2,000,000 messages/day from its app to one of 14 intents. Each call: ~1,500 input tokens (no meaningful shared prefix) and ~50 output tokens. Constraints: cost ≤ $1,000/day; accuracy ≥ 97% on its eval of 2,000 labeled messages; p95 < 1 s. Eval (effort low): Haiku 5.5 97.8%; Sonnet 5.6 98.6%; Opus 5.6 98.9%. Prices in USD/MTok (input/output): Haiku 5.5 0.10/0.50; Sonnet 5.6 2/10; Opus 5.6 4/20.",
     "question": "Which configuration meets all binding constraints?",
     "select": 1,
     "options": {
-      "A": "Sonnet 5.5 at effort low, because its 98.6% leaves more headroom above the agreed quality threshold.",
+      "A": "Sonnet 5.6 at effort low, because its 98.6% leaves more headroom above the agreed quality threshold.",
       "B": "Haiku 5.5 at effort low: about $350/day and 97.8% on the eval, within both cost and quality limits.",
-      "C": "Opus 5.5 at effort low, with prompt caching on the system prompt to get under the cost ceiling.",
-      "D": "Haiku 5.5 as a router, escalating the 30% of messages with the lowest router confidence to Opus 5.5."
+      "C": "Opus 5.6 at effort low, with prompt caching on the system prompt to get under the cost ceiling.",
+      "D": "Haiku 5.5 as a router, escalating the 30% of messages with the lowest router confidence to Opus 5.6."
     },
     "answer": [
       "B"
@@ -42,19 +42,19 @@
     "domain": 2,
     "objective": "D2.1",
     "difficulty": 3,
-    "scenario": "A law firm processes ~300 M&A contracts every night (a batch job; nobody is waiting for the response) to detect change-of-control clauses with cross-effects between schedules. Quality floor agreed with the client: recall ≥ 90% on a 'hard set' of 120 contracts. The monthly budget is generous; the organization does not have ZDR and accepts 30-day retention. Eval sweep: Opus 5.5 effort high 79%, xhigh 81%, max 83%; Fable 5.2 effort high 93% (cost per contract ≈ 2.6× Opus at xhigh).",
+    "scenario": "A law firm processes ~300 M&A contracts every night (a batch job; nobody is waiting for the response) to detect change-of-control clauses with cross-effects between schedules. Quality floor agreed with the client: recall ≥ 90% on a 'hard set' of 120 contracts. The monthly budget is generous; the organization does not have ZDR and accepts 30-day retention. Eval sweep: Opus 5.6 effort high 79%, xhigh 81%, max 83%; Fable 5.2 effort high 93% (cost per contract ≈ 2.6× Opus at xhigh).",
     "question": "Which model decision is correct?",
     "select": 1,
     "options": {
-      "A": "Opus 5.5 at effort max, because it is the best point in the sweep without paying for the higher tier.",
-      "B": "Sonnet 5.5 with 20 few-shot examples of difficult clauses, to cut cost and make up the quality gap.",
-      "C": "Opus 5.5 at effort xhigh, accepting 81% as the best cost-quality compromise available today.",
+      "A": "Opus 5.6 at effort max, because it is the best point in the sweep without paying for the higher tier.",
+      "B": "Sonnet 5.6 with 20 few-shot examples of difficult clauses, to cut cost and make up the quality gap.",
+      "C": "Opus 5.6 at effort xhigh, accepting 81% as the best cost-quality compromise available today.",
       "D": "Fable 5.2 at effort high via Message Batches, the only option that meets the quality floor."
     },
     "answer": [
       "D"
     ],
-    "rationale": "The binding constraint is the recall floor (90%). Opus falls short at every effort level, and Anthropic's guidance is to start with Opus and move up to Fable when the eval at high effort falls short. Latency is not binding, so Batches (50% discount) reduces cost; the budget allows it, and the 30-day retention Fable requires is not an obstacle here.",
+    "rationale": "The binding constraint is the recall floor (90%). Opus falls short at every effort level, and Anthropic's guidance is to start with Opus and move up to Fable when the eval at high effort falls short. Latency is not binding, so Batches (50% discount) reduces cost; the budget allows it, and the 30-day retention that Fable 5.2 (and Opus 5.6) requires is not an obstacle here.",
     "distractors": {
       "A": "83% is still below the agreed 90%: saving money does not make up for breaking the binding constraint.",
       "B": "There is no evidence that Sonnet reaches the floor; dropping a tier lowers the capability ceiling, which is exactly what is failing.",
@@ -86,7 +86,7 @@
     "select": 1,
     "options": {
       "A": "Add 'NEVER MAKE UP DATA AND NEVER DISCUSS OTHER PEOPLE' in all caps at the top of the prompt.",
-      "B": "Switch to Opus 5.5 at effort high so it reasons better about which labor law applies in each case.",
+      "B": "Switch to Opus 5.6 at effort high so it reasons better about which labor law applies in each case.",
       "C": "Define scope (Spanish policy in context only), short cited answers, and what to do if data is missing.",
       "D": "Add 40 HR question-answer examples covering the most frequent questions from employees in both countries."
     },
@@ -155,7 +155,7 @@
     "domain": 2,
     "objective": "D2.3",
     "difficulty": 2,
-    "scenario": "A pipeline extracts 9 fields from invoices into JSON for loading into an ERP. Model: Opus 5.5, effort medium; the prompt describes the fields and includes 3 examples. Telemetry across 10,000 invoices: 3.8% of responses don't parse (text before the JSON, trailing commas); 2.1% use 'invoiceDate' instead of 'invoice_date'; 0.4% have wrong values in well-formed fields.",
+    "scenario": "A pipeline extracts 9 fields from invoices into JSON for loading into an ERP. Model: Opus 5.6, effort medium; the prompt describes the fields and includes 3 examples. Telemetry across 10,000 invoices: 3.8% of responses don't parse (text before the JSON, trailing commas); 2.1% use 'invoiceDate' instead of 'invoice_date'; 0.4% have wrong values in well-formed fields.",
     "question": "Which change fixes the dominant failure at the lowest token cost?",
     "select": 1,
     "options": {
@@ -167,7 +167,7 @@
     "answer": [
       "C"
     ],
-    "rationale": "5.9% of the failures are format and field-name errors: structured output eliminates them by construction (valid JSON that conforms to the schema) without extra reasoning or example tokens. The 0.4% of wrong values is a separate problem to address afterward.",
+    "rationale": "5.9% of the failures are format and field-name errors: structured output eliminates them by construction (a completed response is valid JSON that conforms to the schema) without extra reasoning or example tokens. On Claude 5.6 models, also check stop_reason: a request can end with schema_enforcement_failed instead. The 0.4% of wrong values is a separate problem to address afterward.",
     "distractors": {
       "A": "More effort increases tokens and latency and does not guarantee format; without a schema there is no prefill and no guarantee.",
       "B": "It reduces errors but doesn't eliminate them, and it adds tokens to every call; few-shot is not a format guarantee.",
@@ -192,7 +192,7 @@
     "domain": 2,
     "objective": "D2.3",
     "difficulty": 3,
-    "scenario": "A bank classifies draft customer letters into 4 tones from its internal style guide ('warm-firm', 'neutral-formal', 'empathetic', 'urgent'). It already uses structured output (enum) with Sonnet 5.5. Zero-shot accuracy: 71%. Confusion matrix: 80% of the errors are 'warm-firm' ↔ 'neutral-formal', a distinction the guide describes with sample letters, not rules. Effort sweep: low 71%, high 73% (3× cost).",
+    "scenario": "A bank classifies draft customer letters into 4 tones from its internal style guide ('warm-firm', 'neutral-formal', 'empathetic', 'urgent'). It already uses structured output (enum) with Sonnet 5.6. Zero-shot accuracy: 71%. Confusion matrix: 80% of the errors are 'warm-firm' ↔ 'neutral-formal', a distinction the guide describes with sample letters, not rules. Effort sweep: low 71%, high 73% (3× cost).",
     "question": "Which technique addresses the observed failure at the lowest cost?",
     "select": 1,
     "options": {
@@ -204,7 +204,7 @@
     "answer": [
       "B"
     ],
-    "rationale": "The errors concentrate on a boundary defined by internal convention through examples: that is the use case for contrastive few-shot. The examples go in the stable prefix, so after the first call they are read from cache at 0.05× on Sonnet 5.5.",
+    "rationale": "The errors concentrate on a boundary defined by internal convention through examples: that is the use case for contrastive few-shot. The examples go in the stable prefix, so after the first call they are read from cache at 0.05× on Sonnet 5.6.",
     "distractors": {
       "A": "The sweep shows an almost flat curve (+2 points for 3× the cost): more effort does not supply the missing information.",
       "C": "The model cannot reason its way to a convention it doesn't know; it also adds visible tokens and can trigger reasoning_extraction refusals.",
@@ -230,7 +230,7 @@
     "domain": 2,
     "objective": "D2.4",
     "difficulty": 2,
-    "scenario": "A RAG support bot runs on Opus 5.5 ($4/MTok input; $0.20/MTok cache read) at 30,000 calls/day. Per-request composition (tokens): tools 9,000 (18 tools; 95% of requests use 2); system 3,000, which starts with 'Date and time: {datetime.now()}'; retrieved documents 24,000 (top-20 chunks); history 2,000; question 200. Retrieval: recall@5 = 93%, recall@8 = 98%, recall@20 = 98%. Telemetry: cache_read_input_tokens = 0 on 100% of requests, even though cache_control is set on the last system block.",
+    "scenario": "A RAG support bot runs on Opus 5.6 ($4/MTok input; $0.20/MTok cache read) at 30,000 calls/day. Per-request composition (tokens): tools 9,000 (18 tools; 95% of requests use 2); system 3,000, which starts with 'Date and time: {datetime.now()}'; retrieved documents 24,000 (top-20 chunks); history 2,000; question 200. Retrieval: recall@5 = 93%, recall@8 = 98%, recall@20 = 98%. Telemetry: cache_read_input_tokens = 0 on 100% of requests, even though cache_control is set on the last system block.",
     "question": "Which TWO changes reduce cost the most without losing relevant information?",
     "select": 2,
     "options": {
@@ -308,7 +308,7 @@
     "domain": 2,
     "objective": "D2.6",
     "difficulty": 3,
-    "scenario": "An SRE agent on Opus 5.5 investigates incidents in 3-6-hour sessions with hundreds of tool calls. Each log read returns ~40,000 tokens that are used only in the step where they are read. Problems: (1) the session hits the context limit mid-investigation; (2) on each new incident, the agent retries runbooks that already failed for that service in previous incidents. Requirements: moderate per-step latency; the final root-cause synthesis must be accurate.",
+    "scenario": "An SRE agent on Opus 5.6 investigates incidents in 3-6-hour sessions with hundreds of tool calls. Each log read returns ~40,000 tokens that are used only in the step where they are read. Problems: (1) the session hits the context limit mid-investigation; (2) on each new incident, the agent retries runbooks that already failed for that service in previous incidents. Requirements: moderate per-step latency; the final root-cause synthesis must be accurate.",
     "question": "Which combination of effort and context lifecycle management fits best?",
     "select": 1,
     "options": {

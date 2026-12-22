@@ -136,7 +136,7 @@ my/                     your personal plan, profile, notes (git-ignored)
 ```
 
 ## Labs and models
-The labs use the official `anthropic` SDK with `claude-opus-5-5` by default (Sonnet 5.5 / Haiku 5.5 only when the exercise compares tiers or cost). Each lab states its estimated cost. Run them cell by cell in VS Code/Cursor, or generate notebooks with `python tools/build_notebooks.py`.
+The labs use the official `anthropic` SDK with `claude-opus-5-6` by default (Sonnet 5.6 / Haiku 5.5 only when the exercise compares tiers or cost). Opus 5.6 requires 30-day data retention unless your organization qualifies to use it under zero data retention. Each lab states its estimated cost. Run them cell by cell in VS Code/Cursor, or generate notebooks with `python tools/build_notebooks.py`.
 
 ## FAQ
 

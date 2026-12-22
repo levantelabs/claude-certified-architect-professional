@@ -95,7 +95,7 @@
     "answer": [
       "C"
     ],
-    "rationale": "Structured outputs guarantees that the output conforms to the schema, not that the values are correct. The ADR must express model behavior as a measured, bounded result (97.8%, weaker on scanned invoices) and keep the residual risk with a mitigation (e.g., review of scanned invoices or high amounts) and an owner.",
+    "rationale": "Structured outputs constrains the shape of a completed output to the schema, not the correctness of the values (models later than 5.5 can instead stop with schema_enforcement_failed, so check stop_reason). The ADR must express model behavior as a measured, bounded result (97.8%, weaker on scanned invoices) and keep the residual risk with a mitigation (e.g., review of scanned invoices or high amounts) and an owner.",
     "distractors": {
       "A": "It attributes to the provider an accuracy guarantee that structured outputs does not provide: it is still overpromising.",
       "B": "It softens the language but still has no measured data, no conditions, and 'residual risk: none'.",

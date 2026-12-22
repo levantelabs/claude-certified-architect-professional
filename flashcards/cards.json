@@ -206,16 +206,16 @@
     "domain": 2,
     "objective": "D2.1",
     "kind": "rule",
-    "front": "Opus 5.5 at high effort still misses the quality floor on the hardest cases; latency isn't binding. Next move?",
-    "back": "Step up that slice to Claude Fable 5.2 (in batch if asynchronous): start on Opus 5.5 and move up only when evals at higher effort fall short. Check retention: Fable 5.2 requires 30-day retention, so ZDR orgs get a 400."
+    "front": "Opus 5.6 at high effort still misses the quality floor on the hardest cases; latency isn't binding. Next move?",
+    "back": "Step up that slice to Claude Fable 5.2 (in batch if asynchronous): start on Opus 5.6 and move up only when evals at higher effort fall short. Check retention: Fable 5.2 and Opus 5.6 require 30-day retention unless the org qualifies to use them under ZDR; otherwise the request gets a 400."
   },
   {
     "id": "FC-D2.1-03",
     "domain": 2,
     "objective": "D2.1",
     "kind": "number",
-    "front": "List prices per MTok (input / output) for Fable 5.2, Opus 5.5, Sonnet 5.5, Haiku 5.5?",
-    "back": "Fable 5.2 $8/$40. Opus 5.5 $4/$20. Sonnet 5.5 $2/$10. Haiku 5.5 $0.10/$0.50 for prompts up to 100K tokens, $0.50/$2.50 above. All: 1M context, 128K max output."
+    "front": "List prices per MTok (input / output) for Fable 5.2, Opus 5.6, Sonnet 5.6, Haiku 5.5?",
+    "back": "Fable 5.2 $8/$40. Opus 5.6 $4/$20. Sonnet 5.6 $2/$10. Haiku 5.5 $0.10/$0.50 for prompts up to 100K tokens, $0.50/$2.50 above. All: 1M context, 128K max output."
   },
   {
     "id": "FC-D2.2-01",
@@ -223,7 +223,7 @@
     "objective": "D2.2",
     "kind": "rule",
     "front": "Logs show the same assistant alternating between lists and essays, and its JSON sometimes breaks. Which dimension is under-specified, and the fix?",
-    "back": "Format. Specify the exact shape with an example; for machine-to-machine output use structured outputs (`output_config.format` with a JSON schema), which guarantees schema validity."
+    "back": "Format. Specify the exact shape with an example; for machine-to-machine output use structured outputs (`output_config.format` with a JSON schema), which enforces the schema on completed responses (check `stop_reason`; 5.6 models can end with `schema_enforcement_failed`)."
   },
   {
     "id": "FC-D2.2-02",
@@ -254,7 +254,7 @@
     "domain": 2,
     "objective": "D2.3",
     "kind": "rule",
-    "front": "Multi-step reasoning errors (calculation, planning) on a 5.5-generation model. Which technique?",
+    "front": "Multi-step reasoning errors (calculation, planning) on a Claude 5.6 model. Which technique?",
     "back": "Raise `output_config.effort`; thinking is native and adaptive. It's more reliable than 'think step by step' in the prompt, which spends visible tokens."
   },
   {
@@ -263,14 +263,14 @@
     "objective": "D2.3",
     "kind": "trap",
     "front": "Tempting fix: add few-shot examples to guarantee the output is always valid JSON. What's wrong?",
-    "back": "Few-shot reduces format errors but doesn't eliminate them. Use structured outputs (`output_config.format`) or `strict: true` on tool schemas for a by-construction guarantee."
+    "back": "Few-shot reduces format errors but doesn't eliminate them. Use structured outputs (`output_config.format`) or `strict: true` on tool schemas for by-construction enforcement (still check `stop_reason`)."
   },
   {
     "id": "FC-D2.3-04",
     "domain": 2,
     "objective": "D2.3",
     "kind": "trap",
-    "front": "Tempting fix: prefill the assistant turn with '{' to force JSON on a 5.5-generation model. What's wrong?",
+    "front": "Tempting fix: prefill the assistant turn with '{' to force JSON on a Claude 5.6 model. What's wrong?",
     "back": "Assistant prefill returns a 400 on current models (and `temperature` can't be tuned either). End `messages` with a user turn and use structured outputs or an enum-valued tool."
   },
   {
@@ -279,7 +279,7 @@
     "objective": "D2.4",
     "kind": "number",
     "front": "Prompt caching multipliers and break-even?",
-    "back": "Write 1.25x base input (5-min TTL) or 2x (1-hour). Read ~0.1x (0.05x on Opus/Sonnet 5.5, 0.025x on Fable 5.2). Break-even: 2 requests on the 5-min TTL, 3 on the 1-hour TTL."
+    "back": "Write 1.25x base input (5-min TTL) or 2x (1-hour). Read ~0.1x (0.05x on Opus/Sonnet 5.6 and 5.5, 0.025x on Fable 5.2). Break-even: 2 requests on the 5-min TTL, 3 on the 1-hour TTL."
   },
   {
     "id": "FC-D2.4-02",
@@ -310,8 +310,8 @@
     "domain": 2,
     "objective": "D2.5",
     "kind": "number",
-    "front": "Prompt-caching limits: breakpoints per request and minimum cacheable prefix on the 5.x models?",
-    "back": "Max 4 `cache_control` breakpoints per request (automatic caching uses one slot). Minimum cacheable prefix is 512 tokens on the 5.x models; shorter prefixes silently don't cache (`cache_creation_input_tokens: 0`, no error)."
+    "front": "Prompt-caching limits: breakpoints per request and minimum cacheable prefix on the current models?",
+    "back": "Max 4 `cache_control` breakpoints per request (automatic caching uses one slot). Minimum cacheable prefix is 512 tokens on Fable 5.2, Opus 5.6, Sonnet 5.6 and Haiku 5.5; shorter prefixes silently don't cache (`cache_creation_input_tokens: 0`, no error)."
   },
   {
     "id": "FC-D2.5-03",
@@ -342,16 +342,16 @@
     "domain": 2,
     "objective": "D2.6",
     "kind": "number",
-    "front": "Default effort levels for Opus 5.5, Sonnet 5.5, Haiku 5.5 and Fable 5.2?",
-    "back": "Opus 5.5: medium (Opus 5 was high). Sonnet 5.5: high (levels recalibrated). Haiku 5.5: medium. Fable 5.2: high. Levels: low, medium, high, xhigh, max. Set effort explicitly."
+    "front": "Default effort levels for Opus 5.6, Sonnet 5.6, Haiku 5.5 and Fable 5.2?",
+    "back": "Opus 5.6: medium. Sonnet 5.6: medium (Sonnet 5.5 was high). Haiku 5.5: medium. Fable 5.2: high. Levels: low, medium, high, xhigh, max. Set effort explicitly and re-sweep on a new model: the same level doesn't mean the same amount of thinking."
   },
   {
     "id": "FC-D2.6-03",
     "domain": 2,
     "objective": "D2.6",
     "kind": "rule",
-    "front": "You want Opus 5.5 to think less to cut latency. Prompt instruction or parameter?",
-    "back": "Lower `output_config.effort` first; it cuts thinking, cost and latency more reliably than 'think less' text. `thinking: {type: disabled}` returns a 400 on Opus 5.5. Use per-message effort (beta) to vary it without a cache reset."
+    "front": "You want Opus 5.6 to think less to cut latency. Prompt instruction or parameter?",
+    "back": "Lower `output_config.effort` first; it cuts thinking, cost and latency more reliably than 'think less' text. `thinking: {type: disabled}` returns a 400 on Opus 5.6. Use per-message effort (beta) to vary it without a cache reset."
   },
   {
     "id": "FC-D2.6-04",
@@ -760,7 +760,7 @@
     "objective": "D4.6",
     "kind": "rule",
     "front": "A synchronous nightly job runs at interactive prices and nobody waits on it. Lever?",
-    "back": "Move it to the Message Batches API: about half price (Opus 5.5 batch $2/$10 vs $4/$20 per MTok), results asynchronously within 24h."
+    "back": "Move it to the Message Batches API: about half price (Opus 5.6 batch $2/$10 vs $4/$20 per MTok), results asynchronously within 24h."
   },
   {
     "id": "FC-D4.7-01",
@@ -777,7 +777,7 @@
     "kind": "rule",
     "front": "A route runs on a model retiring in a few weeks and a regression is unresolved. Can you defer?",
     "back": "Not past retirement; requests will fail. Migrate now: fix blocking changes, pin the new ID, canary, and keep the old ID as rollback while it exists.",
-    "example": "claude-sonnet-4-5-20250929 retires Nov 30, 2026; replacement is claude-sonnet-5-5."
+    "example": "claude-sonnet-4-5-20250929 was retired on the Claude API on Nov 30, 2026; the deprecations page now recommends claude-sonnet-5-6."
   },
   {
     "id": "FC-D4.7-03",
@@ -914,7 +914,7 @@
     "objective": "D5.5",
     "kind": "contrast",
     "front": "Zero Data Retention (ZDR) vs data residency: what does each control?",
-    "back": "ZDR limits how long data is retained by the provider (not every feature or model is eligible; Fable 5.2 requires 30-day retention). Residency controls where data is processed or stored: pick surface and region, or `inference_geo`."
+    "back": "ZDR limits how long data is retained by the provider (not every feature or model is eligible; Fable 5.2 and Opus 5.6 require 30-day retention unless the org qualifies under ZDR). Residency controls where data is processed or stored: pick surface and region, or `inference_geo`."
   },
   {
     "id": "FC-D5.5-02",

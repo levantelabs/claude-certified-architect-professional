@@ -10,7 +10,7 @@
 # 3. **Exercise 3 (API)** — orchestrator → subagents: see how **synthesis** fails with a free-text handoff and
 #    how a structured contract makes the failure detectable. (D1.4, D1.2)
 #
-# **Estimated cost:** a few cents (≈ 8-10 short calls to `claude-opus-5-5` with `effort="low"`; < USD 0.25).
+# **Estimated cost:** a few cents (≈ 8-10 short calls to `claude-opus-5-6` with `effort="low"`; < USD 0.25).
 # Exercise 1 does not use the API.
 #
 # **Blueprint objectives:** D1.1, D1.2, D1.3, D1.4, D1.5, D1.6.

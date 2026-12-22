@@ -395,7 +395,7 @@
     "domain": 5,
     "objective": "D5.6",
     "difficulty": 3,
-    "scenario": "Enerbia (an electricity retailer) uses claude-sonnet-5-5 to flag complaints as high or normal priority. Data from an external audit:\nTPR by group: G1 (standard English) 0.91 · G2 (spelling errors/non-native writing) 0.62 · G3 (short mobile messages) 0.70.\nE1: rewrite 150 urgent G2 complaints in standard register, same facts → TPR 0.88.\nE2: remove \"prioritize well-argued, documented complaints… written clearly\" from the prompt and add objective criteria → 0.91 / 0.80 / 0.84.\nE3: E2 + rebalanced few-shot (the current 8 examples are formal and come from 2024 human labels) → 0.92 / 0.86 / 0.87.\nThe release eval (overall accuracy 0.93) has only 4% G2 cases and 3% G3 cases.",
+    "scenario": "Enerbia (an electricity retailer) uses claude-sonnet-5-6 to flag complaints as high or normal priority. Data from an external audit:\nTPR by group: G1 (standard English) 0.91 · G2 (spelling errors/non-native writing) 0.62 · G3 (short mobile messages) 0.70.\nE1: rewrite 150 urgent G2 complaints in standard register, same facts → TPR 0.88.\nE2: remove \"prioritize well-argued, documented complaints… written clearly\" from the prompt and add objective criteria → 0.91 / 0.80 / 0.84.\nE3: E2 + rebalanced few-shot (the current 8 examples are formal and come from 2024 human labels) → 0.92 / 0.86 / 0.87.\nThe release eval (overall accuracy 0.93) has only 4% G2 cases and 3% G3 cases.",
     "question": "Which diagnosis and mitigation are correct?",
     "select": 1,
     "options": {

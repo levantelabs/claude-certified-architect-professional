@@ -4,6 +4,12 @@
 > This file is **our own English-language summary** for study purposes; when in doubt, the official guide prevails.
 > Guide in effect for exams **from Dec 7, 2026: v1.1 (Dec 7)**.
 
+## Exam content vs. current models (checked Dec 22, 2026)
+
+The v1.1 guide, as read for this kit, names no Claude model or model version: it speaks of model tiers, effort, and version migration. Which model generation the live items assume **cannot be known** from it, and the guide can change without notice.
+
+Model facts in this kit (IDs, prices, default effort) describe the current lineup: Fable 5.2, Opus 5.6, Sonnet 5.6, Haiku 5.5. Scenarios and artifacts dated before the 5.6 release (Dec 21, 2026), such as the Opus 5 → 5.5 migration, stay on the models of their date. What to learn from them is the method: blocking changes, changed defaults, re-baselining, and deadlines.
+
 ## Exam facts (v1.1, effective Dec 7, 2026)
 
 | Field | Value |

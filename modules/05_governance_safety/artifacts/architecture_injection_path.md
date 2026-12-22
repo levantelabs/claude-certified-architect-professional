@@ -16,7 +16,7 @@ Obligations stated in contracts:
 ## Components (current state)
 
 ```text
-[Tenant X buyer] ──► [ProcuraBot web app] ──► [Orchestrator · Messages API · claude-opus-5-5]
+[Tenant X buyer] ──► [ProcuraBot web app] ──► [Orchestrator · Messages API · claude-opus-5-6]
                                                          │  system prompt: "…Use ONLY tenant {X}'s documents…"
                                                          │
      ┌───────────────────────────────┬───────────────────┼─────────────────────┬────────────────────────┐

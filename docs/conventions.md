@@ -24,16 +24,19 @@ artifacts/     # (optional) sample logs, configs, ADRs, traces that the lab or t
 ### `lab.py` conventions
 - First markdown cell: lab objective, estimated cost (order of magnitude), and the blueprint objectives it practices.
 - `from tools.claude_helpers import client, MODELS, show_usage` — never create clients with an API key in the code.
-- Default model: `MODELS["opus"]` (`claude-opus-5-5`). Use `MODELS["haiku"]` / `MODELS["sonnet"]` **only** when the exercise is specifically about comparing tiers or about cost.
+- Default model: `MODELS["opus"]` (`claude-opus-5-6`). Use `MODELS["haiku"]` / `MODELS["sonnet"]` **only** when the exercise is specifically about comparing tiers or about cost.
 - Each exercise: markdown cell with the prompt → code cell with `# TODO` → cell with a commented or collapsible solution (`# --- SOLUTION ---`).
 - Labs that don't need to call the API (artifact analysis) are also valid, and preferable when the objective is diagnostic.
 
 #### API (Python `anthropic` SDK) — rules that avoid errors with current models
-- Opus 5.5: thinking is always on; do **not** send `thinking={"type": "disabled"}` or `budget_tokens` (400). Control depth with `output_config={"effort": "low"|"medium"|"high"|"xhigh"|"max"}` (default `medium`).
+- Opus 5.6 / Sonnet 5.6: thinking is always on; do **not** send `thinking={"type": "disabled"}`, `{"type": "between_tools"}` or `budget_tokens` (400). Control depth with `output_config={"effort": "low"|"medium"|"high"|"xhigh"|"max"}` (default `medium`).
 - Do not use `temperature` / `top_p` / `top_k` (400 on the current API).
 - There is no assistant *prefill*; for JSON use `client.messages.parse(..., output_format=PydanticModel)` or `output_config={"format": {...}}`.
-- Forced `tool_choice` (`any`/`tool`) returns 400 on Opus 5.5 / Sonnet 5.5: use `auto` + `strict: True`.
+- Forced `tool_choice` (`any`/`tool`) returns 400 on Opus 5.6 / Sonnet 5.6 (and 5.5): use `auto` + `strict: True`.
 - Caching: `cache_control={"type": "ephemeral"}` (automatic top-level) or on blocks; verify `usage.cache_read_input_tokens`.
+- Check `stop_reason` before parsing structured output: on 5.6 models it can be `schema_enforcement_failed`.
+- Do not edit earlier turns when resending history (400 on 5.6 models).
+- Opus 5.6 requires 30-day data retention unless the organization qualifies to use it under ZDR (400 otherwise).
 - Iterate over `response.content` checking `block.type` before reading `.text`.
 
 ## Question bank (`question_bank/dN.json`)
