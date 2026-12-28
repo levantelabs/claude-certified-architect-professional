@@ -87,7 +87,7 @@
     "question": "Which change keeps the job unattended and reduces risk deterministically?",
     "select": 1,
     "options": {
-      "A": "Switch to --permission-mode auto, because a background classifier reviews each agent action instead of a person on the team.",
+      "A": "Switch to --permission-mode auto, because a background classifier reviews each action instead of a person.",
       "B": "Keep the flag and add --append-system-prompt 'Never use the AWS credentials and never push to any remote'.",
       "C": "Switch to --permission-mode plan so the agent proposes the changes and the pipeline then applies them itself.",
       "D": "dontAsk with minimal --allowedTools (Read, Edit, Bash(npm run lint *), Bash(npm install *)); drop AWS_DEPLOY_KEY."

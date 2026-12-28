@@ -7,7 +7,13 @@
 # **Estimated cost:** < USD 0.05.
 
 # %%
-from tools.claude_helpers import client, MODELS, ask, show_usage, text_of, require_key
+import sys
+from pathlib import Path
+
+ROOT = next(p for p in [Path.cwd(), *Path.cwd().parents] if (p / "tools" / "claude_helpers.py").exists())
+sys.path.insert(0, str(ROOT))
+
+from tools.claude_helpers import client, MODELS, ask, show_usage, text_of, require_key  # noqa: E402
 
 require_key()
 

@@ -158,7 +158,7 @@
     "objective": "D1.6",
     "kind": "rule",
     "front": "Customer data must stay in AWS under existing audit attestations on Amazon Bedrock, and they want a long-running agent. Which runtime?",
-    "back": "Keep Bedrock and run the loop yourself: self-hosted Agent SDK / Claude Code headless in their AWS containers, or your own Messages API loop. Managed Agents isn't offered on Bedrock. Trade-off: feature lag and owning the runtime."
+    "back": "Keep Bedrock and run the loop yourself: self-hosted Agent SDK / Claude Code headless in their AWS containers, or your own Messages API loop. Trade-off: owning the runtime and feature lag. Since late 2026 there is also Managed Agents on Bedrock (beta, operated by AWS): check that the existing attestations cover it."
   },
   {
     "id": "FC-D1.6-02",
@@ -166,7 +166,7 @@
     "objective": "D1.6",
     "kind": "trap",
     "front": "Tempting claim: 'Managed Agents with a self-hosted sandbox means no customer data leaves our cloud.' What's wrong?",
-    "back": "The agent loop still runs in Anthropic's orchestration: prompts, events and tool results pass through Anthropic's control plane. Only the sandbox filesystem and egress stay in your environment."
+    "back": "The agent loop still runs in Anthropic's orchestration: prompts, events and tool results pass through Anthropic's control plane. Only the sandbox filesystem and egress stay in your environment. (Self-hosted Managed Agents, access by request, is a different product: there you host the loop too.)"
   },
   {
     "id": "FC-D1.6-03",
@@ -182,7 +182,7 @@
     "objective": "D1.6",
     "kind": "contrast",
     "front": "Own Messages API loop vs self-hosted Agent SDK vs Claude Managed Agents: who runs what?",
-    "back": "Own loop: you build and operate everything; most portable. Agent SDK: Claude Code harness (files, subagents, hooks, permission modes) on your infra and surface. Managed Agents (beta): Anthropic runs loop, sessions and sandbox; Anthropic-operated surfaces only."
+    "back": "Own loop: you build and operate everything; most portable. Agent SDK: Claude Code harness (files, subagents, hooks, permission modes) on your infra and surface. Managed Agents (beta): the platform runs loop and sessions, and can run the sandbox. Offered on Anthropic-operated surfaces and, run by AWS, on Bedrock; not on Vertex AI or Foundry."
   },
   {
     "id": "FC-D1.6-05",
@@ -922,7 +922,7 @@
     "objective": "D5.5",
     "kind": "rule",
     "front": "You need US-only inference. How do you evidence it on each surface?",
-    "back": "On the Claude API / Platform on AWS: `inference_geo: \"us\"` (about 1.1x price; inside `model` for Managed Agents). Bedrock, Vertex and Foundry lack `inference_geo`: the cloud region/endpoint governs. TLS is not a residency answer."
+    "back": "On the Claude API, Platform on AWS and Google Cloud (Anthropic managed): `inference_geo: \"us\"` (about 1.1x price; inside `model` for Managed Agents). Bedrock, Vertex and Foundry lack `inference_geo`: the cloud region/endpoint governs. TLS is not a residency answer."
   },
   {
     "id": "FC-D5.5-03",
@@ -1018,7 +1018,7 @@
     "objective": "D6.2",
     "kind": "rule",
     "front": "An ADR picks Managed Agents on the Claude API although discovery fixed data custody in the customer's AWS account on Bedrock. Revision?",
-    "back": "Make the binding constraint explicit and choose a self-hosted runtime on Bedrock; state the trade-off (feature lag, owning the runtime), residual risk with an owner, and review triggers such as a feature leaving beta."
+    "back": "Make the binding constraint explicit and choose a runtime that stays on Bedrock, such as a self-hosted Agent SDK; state the trade-off (feature lag, owning the runtime), residual risk with an owner, and review triggers such as a feature leaving beta."
   },
   {
     "id": "FC-D6.3-01",

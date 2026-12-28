@@ -11,7 +11,7 @@
       "A": "The sample does not represent production: expand the suite to 2,000 cases drawn from last quarter's real statements, keeping the same judge on the final explanation to compare against the current 96%.",
       "B": "The judge is not calibrated; measure its agreement (κ) with accountants on 50 cases before continuing to use it.",
       "C": "Only the final answer is graded; the trajectory and end state (post_journal_entry calls, duplicates, accounting period) also need code-based checks.",
-      "D": "The per-case latency and cost dimensions are missing; they would have revealed the slow retries that cause the duplicates."
+      "D": "The per-case latency and cost dimensions are missing; tracking them on every run would have revealed the slow retries that cause the duplicate entries."
     },
     "answer": [
       "C"
@@ -88,7 +88,7 @@
     "options": {
       "A": "Keep the helpfulness judge, but give it a more detailed rubric and run three repetitions per case to reduce run-to-run noise.",
       "B": "Real claims stratified by type and oversampled near €300, with code checks on the decision and amount, weighting each error by its cost.",
-      "C": "A public invoice-extraction benchmark that lets the team compare v3 and v4 on an industry-standard metric already used by other travel insurers.",
+      "C": "A public invoice-extraction benchmark that lets the team compare v3 and v4 on an industry-standard metric.",
       "D": "Fifty cases written by the team to cover every policy clause, each graded by hand by a panel of senior claims handlers."
     },
     "answer": [
@@ -126,7 +126,7 @@
     "options": {
       "A": "Keep the 30 cases and switch to a pairwise judge that compares the agent's diff with the human-written reference diff for the same migration.",
       "B": "Generate 300 synthetic backfill cases with Claude to stress the risk tail, keep the 1–10 judge, and raise the required mean from 7 to 8.",
-      "C": "Replace the judge with a senior DBA's review of every gate case before each agent release, with written sign-off on each diff and its rollback plan.",
+      "C": "Replace the judge with a senior DBA's review of every gate case before each agent release, with written sign-off.",
       "D": "Production-proportion sample plus oversampled backfills; run each migration on an ephemeral DB (tests, rollback); fail on any backfill failure."
     },
     "answer": [
@@ -165,7 +165,7 @@
       "A": "Evaluate both orders (disagreement = tie), use a rubric of verifiable criteria with length control and a judge other than A's generator, and recalibrate κ against humans.",
       "B": "Replace the judge with the most capable model available using the same prompt, since greater capability reduces evaluation biases.",
       "C": "Randomize the A/B order on every case and keep everything else the same; that neutralizes both position and length at once.",
-      "D": "Ask the judge to reason step by step before giving its verdict, and expand the human-labeled sample from 20 to 200 cases to estimate κ with a narrower confidence interval."
+      "D": "Ask the judge to reason step by step before its verdict, and expand the human-labeled sample from 20 to 200 cases for a tighter κ estimate."
     },
     "answer": [
       "A"
@@ -280,7 +280,7 @@
     "options": {
       "A": "Adopt the new prompt: its mean is higher and most of the confidence interval lies above zero.",
       "B": "Neither an improvement nor +3 points can be ruled in or out; if the decision warrants it, add paired reps or cases until the CI resolves.",
-      "C": "Discard the new prompt: the interval includes zero, which shows that the prompt change has no effect.",
+      "C": "Discard the new prompt: the confidence interval includes zero, which shows that the change has no effect on accuracy and is not worth deploying.",
       "D": "Run the new prompt on 120 additional new cases to get more data, and compare the resulting mean with the current prompt's mean already measured in the experiment."
     },
     "answer": [
@@ -318,7 +318,7 @@
     "options": {
       "A": "Retrieval: raise top_k and add a reranker so that the model receives more context from the agreement on every query.",
       "B": "Prompt: add an instruction to the system prompt to answer exclusively with data from the collective bargaining agreement.",
-      "C": "Model: move to a higher tier, because the current model misreads legal texts with figures and deadlines, as the error in the leave days shows.",
+      "C": "Model: move to a higher tier, because the current model misreads legal texts with figures and deadlines.",
       "D": "Ungrounded generation: the right figure was in the cited chunk; verify in code that it appears in the excerpt and track groundedness."
     },
     "answer": [
@@ -354,7 +354,7 @@
     "question": "What is the root cause and the appropriate fix?",
     "select": 1,
     "options": {
-      "A": "Harness-masked tool error: return failures with is_error, retry 429s with backoff, split empty list from error in the contract, add failure evals.",
+      "A": "Harness-masked tool error: return failures with is_error, retry 429s with backoff, split empty list from error, add failure evals.",
       "B": "Model hallucination: add \"never claim there are no incidents without evidence\" to the system prompt and score every report with a groundedness judge.",
       "C": "Wrong model for the task: raise effort to max so that the agent learns to treat empty lists as suspicious and double-checks its result.",
       "D": "Stale retrieval: the incident index does not yet contain October; schedule a daily reindex from the backend and alert on stale partitions."
@@ -393,15 +393,15 @@
     "question": "Which change should be applied first?",
     "select": 1,
     "options": {
-      "A": "Lower effort to low to recover the previous TTFT and offset the increase in cost per request.",
+      "A": "Lower effort to low to recover the previous TTFT and offset the increase in cost per request while the team investigates.",
       "B": "Move the route to claude-sonnet-5-5, whose per-token price is lower, to bring cost back to W41 levels.",
-      "C": "Move the date/time into the user message, after the cached prefix, send the tools in a fixed order, and verify cache_read.",
+      "C": "Move the date/time out of the system prompt into the user message, after the cached prefix, and verify cache_read.",
       "D": "Switch cache_control to a 1-hour TTL so the cached prefix survives between more widely spaced requests and the share of cache reads increases."
     },
     "answer": [
       "C"
     ],
-    "rationale": "The hit rate drops from ~79% to ~2% and cache_write ≈ the whole prefix: something dynamic invalidates the prefix on every request (the timestamp at the start; a non-deterministic tool order would too). Fixing it is a lever with no quality cost that brings cost and TTFT back to W41 levels. Effort or tier changes are trade-offs and come later.",
+    "rationale": "The hit rate drops from ~79% to ~2% and cache_write ≈ the whole prefix: something dynamic invalidates the prefix on every request (the timestamp at the start; the tools go in a stable alphabetical order, so they are not the cause). Fixing it is a lever with no quality cost that brings cost and TTFT back to W41 levels. Effort or tier changes are trade-offs and come later.",
     "distractors": {
       "A": "Trades quality for cost without touching the cause; the prefix would still be written in full every time.",
       "B": "Switching models is the riskiest lever and leaves the cache-breaker in place.",
@@ -432,7 +432,7 @@
     "question": "Which migration plan is correct?",
     "select": 1,
     "options": {
-      "A": "Migrate R1 and R2 together by changing only the model ID in the config, since Anthropic recommends the 5.5 models as the replacement for both and a single regression round then suffices.",
+      "A": "Migrate R1 and R2 together by changing only the model ID in the config, since Anthropic recommends the 5.5 models as the replacement for both.",
       "B": "R1: migrate before Nov 30 with output_config.format, explicit effort, a pinned ID, and a canary. R2: pin claude-opus-5; migrate after re-baselining without Opus 5 references.",
       "C": "Defer both routes until the R2 eval is fixed, since R1 shows no statistically significant improvement.",
       "D": "Migrate R2 first for the cost savings and keep R1 on the current model with automatic retries on 404 errors after the retirement."

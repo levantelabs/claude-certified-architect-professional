@@ -2,6 +2,22 @@
 
 > The domain with the most conceptual weight on the exam: almost every question in the other domains assumes you know **which pattern**, **which human/Claude split**, **which surface**, and **which runtime** fit the constraints. This module trains you to find the **binding constraint** and accept the trade-off it imposes.
 
+## Start here: the idea in plain words
+
+A company wants something built with Claude. You have several good designs and a list of conditions: a budget, a deadline, a law, a team of three. **Usually one of those conditions decides for you.** It rules out designs that would otherwise be better. That condition is the **binding constraint**.
+
+An example. A clinic wants an assistant that answers patients' questions. The newest runtime has the most features. But the clinic's contract says patient data can't leave its own cloud account. The contract decides: the newest runtime is out, however good it is. The clinic accepts fewer features and more work running the system itself. That loss is the **trade-off**, and a good answer says it out loud.
+
+So for any question in this domain:
+
+1. Underline the sentence that can't be negotiated: a contract, a law, a limit, "there is no team to run it".
+2. Cross out every option that breaks it.
+3. Of what is left, take the simplest one, and say what you give up.
+
+Words that appear all the time here: a **workflow** follows steps you fixed in advance; an **agent** decides its own steps; a **surface** is where you buy and call Claude (Anthropic's API, Amazon Bedrock, Google Cloud, Microsoft Foundry); a **runtime** is the program that runs the agent's loop. More in the [glossary](../../docs/glossary.md).
+
+The rest of this page is reference material: tables to come back to after you miss a question. To see the ideas applied first, jump to the [case study](#4-case-study--atlántica-claims-insurer).
+
 ## 1. Blueprint objectives covered
 
 | ID | Objective | In one sentence |
@@ -165,7 +181,9 @@ Cross-cutting rule: **the correct option resolves the binding constraint and nam
 1. **Surface** (where the model is served and who operates it): determines residency, data custody, billing/IAM, and model and feature availability.
 2. **Agent runtime** (who runs the loop and the tools): determines how much you operate, where session state lives, and where the sandbox runs.
 
-> ⚠️ **Snapshot Nov 2026** based on the per-platform availability table in the Claude docs. Availability changes often: **⚠️ Verify in the docs** (platform.claude.com) before deciding. On the exam, what matters is the *pattern*: third-party-operated surfaces usually **lag** on new features, and some runtimes exist only on Anthropic-operated surfaces.
+> ⚠️ **Snapshot of Dec 28, 2026.** Availability changes often: **verify in the docs** (platform.claude.com) before deciding. What lasts is the *pattern*: third-party-operated surfaces usually **lag** on new features, and not every runtime exists on every surface.
+>
+> **Recent change:** Managed Agents arrived on **Amazon Bedrock** in beta. AWS operates and bills it, and the agent's tools run in your AWS account. Exam guide v1.1 took effect on Dec 7, so an exam scenario may still assume it is absent there: go by what the scenario tells you.
 
 #### Surfaces
 
@@ -173,17 +191,17 @@ Cross-cutting rule: **the correct option resolves the binding constraint and nam
 |---|---|---|---|
 | **Claude API** (1P, Anthropic) | Anthropic | All features first (including betas), `inference_geo` (`us`/`global`), Managed Agents, Message Batches, Files API | Data processed on Anthropic infrastructure; Anthropic's own IAM/billing |
 | **Claude Platform on AWS** | Anthropic (via AWS) | Same-day parity with the Claude API + IAM/SigV4 and AWS Marketplace billing | It is not Bedrock: it does not inherit Bedrock's own attestations/controls |
-| **Amazon Bedrock** | AWS | Data and controls inside the customer's AWS ecosystem; existing attestations and contracts with AWS | **Subset** of features and its own model schedule (e.g., no Managed Agents, Message Batches API, Files API, Agent Skills via the Messages API, web fetch, or server-side code execution per the table) |
+| **Amazon Bedrock** | AWS | Data and controls inside the customer's AWS ecosystem; existing attestations and contracts with AWS | **Subset** of features and its own model schedule (e.g., no Message Batches API, Files API, Agent Skills via the Messages API, web fetch, or server-side code execution). Managed Agents is there in beta with differences: no web search or fetch, credential vaults, session budgets, or `inference_geo` |
 | **Claude Models on Google Cloud (Anthropic managed)** | Anthropic (via Google Cloud) | Claude API with Google Cloud IAM and billing; Managed Agents available (beta) | Creates a **new Anthropic organization** (does not inherit workspaces, ZDR, or resources); `global` location |
 | **Vertex AI (Google managed)** | Google | Google regional/multi-region endpoints, Google Cloud controls | Subset of features (no Managed Agents, Files API, Message Batches API…); its own format and schedule |
-| **Microsoft Foundry** | Microsoft / Anthropic depending on deployment | Azure procurement and governance | Several features (Skills, code execution, Files API) only on *Hosted on Anthropic* deployments; *Hosted on Azure* returns 400. No Managed Agents per the table — ⚠️ Verify in the docs |
+| **Microsoft Foundry** | Microsoft / Anthropic depending on deployment | Azure procurement and governance | Several features (Skills, code execution, Files API) only on *Hosted on Anthropic* deployments; *Hosted on Azure* returns 400. No Managed Agents — ⚠️ Verify in the docs |
 
-**Snapshot of features that often decide questions** (Yes / beta / No; Nov 2026, ⚠️ Verify in the docs):
+**Snapshot of features that often decide questions** (Yes / beta / No; Dec 2026, ⚠️ Verify in the docs):
 
 | Feature | Claude API | Bedrock | Vertex AI | Foundry |
 |---|---|---|---|---|
 | Messages, tool use, structured outputs, caching | Yes | Yes | Yes | Yes |
-| Managed Agents (and self-hosted sandboxes) | beta | No | No | No |
+| Managed Agents | beta | beta (run by AWS) | No | No |
 | Message Batches API | Yes | No | No | No |
 | Files API / Agent Skills in the Messages API / code execution | Yes | No | No | *Hosted on Anthropic* only |
 | MCP connector | beta | No | No | beta |
@@ -198,15 +216,16 @@ Cross-cutting rule: **the correct option resolves the binding constraint and nam
 |---|---|---|---|---|---|
 | **Your own Messages API loop** (or the SDK tool runner) | Your code | Your infrastructure | You store it (message history) | Workflow or simple agent; maximum portability across surfaces; full control | You build and operate everything: retries, compaction, sandbox, observability |
 | **Self-hosted Agent SDK / headless Claude Code** | Your process, with Anthropic's harness | Your infrastructure (container/VM you isolate) | Local/in your storage | You need the Claude Code harness (file tools, subagents, hooks, permission modes) **and** must stay on your surface (e.g., Bedrock/Vertex/Foundry) or network | You operate hosting, sandbox, scaling, and updates; server-side API features may not exist on your surface |
-| **Claude Managed Agents** (beta) | Anthropic's orchestration | Anthropic *cloud* container, or a *self-hosted sandbox* in your infra (the loop stays at Anthropic) | On the platform (sessions, events, versioned agents) | Long-running agents without a platform team; agent versioning, per-session budgets, credential vaults, memory stores | Anthropic-operated surfaces only (Claude API, Platform on AWS, Google Cloud Anthropic-managed); beta; tool data passes through Anthropic's control plane even with a self-hosted sandbox |
+| **Claude Managed Agents** (beta) | Anthropic's orchestration | Anthropic *cloud* container, or a *self-hosted sandbox* in your infra (the loop stays at Anthropic) | On the platform (sessions, events, versioned agents) | Long-running agents without a platform team; agent versioning, per-session budgets, credential vaults, memory stores | Beta. Offered on the Claude API, Platform on AWS, Google Cloud (Anthropic managed) and, operated by AWS, Bedrock; not on Vertex AI or Foundry. On Anthropic's surfaces, tool data passes through Anthropic's control plane even with a self-hosted sandbox |
+| **Self-hosted Claude Managed Agents** (access by request) | The Managed Agents service, hosted by you | Your infrastructure | In your storage | You want the Managed Agents API but must host the loop and transcripts yourself | You run and secure the whole service; model calls still go to the inference provider you choose |
 
 #### Trade-offs by dimension
 
 | Dimension | Own loop | Self-hosted Agent SDK | Managed Agents |
 |---|---|---|---|
 | **Latency** | Lowest possible; you decide parallelism and streaming | Similar to your own loop + harness overhead | Adds the hop to managed orchestration; container provisioning per session |
-| **Features / lag** | Those of the chosen surface | Those of the chosen surface (on Bedrock/Vertex, lag vs. the Claude API) | The newest, but only on Anthropic surfaces |
-| **Hosting** | Yours | Yours | Anthropic's (except a self-hosted sandbox) |
+| **Features / lag** | Those of the chosen surface | Those of the chosen surface (on Bedrock/Vertex, lag vs. the Claude API) | The newest on Anthropic surfaces; a subset on Bedrock |
+| **Hosting** | Yours | Yours | Anthropic's, except a self-hosted sandbox (on Bedrock: AWS's, with tools in your account) |
 | **Session state** | You (DB, queues) | You (harness files/DB) | Platform (persistent sessions, stream reconnection) |
 | **Sandboxing** | You build it | You build it (container + harness permissions) | Managed container or your *self-hosted* worker (outbound-only) |
 | **Data custody** | Maximum: everything in your infra + surface | High: your infra + surface | Prompts, events, and tool results at Anthropic; with a self-hosted sandbox, the file system and egress stay in your environment |
@@ -214,11 +233,11 @@ Cross-cutting rule: **the correct option resolves the binding constraint and nam
 
 **How to reason through a D1.6 question**
 1. Find the **non-negotiable** constraint (residency with existing attestations, "there is no platform team", "must be on Azure", "needs beta feature X").
-2. Eliminate the combinations that violate it (e.g., if everything must stay on Bedrock → Managed Agents is out).
+2. Eliminate the combinations that violate it (e.g., if everything must stay on Bedrock → Managed Agents on the Claude API is out).
 3. Among the survivors, choose the one that minimizes what the customer has to operate, and **name the trade-off** (feature lag, operating the runtime, new organization…).
 
 **Common distractors**
-- "Use Managed Agents on Bedrock" (a combination that does not exist per the current table).
+- "Use Managed Agents on Vertex AI or Foundry" (it is not offered there). On Bedrock it exists in beta: check that the scenario's attestations cover it.
 - Confusing Claude Platform on AWS with Bedrock, or Claude on Google Cloud (Anthropic managed) with Vertex AI.
 - "Self-hosted sandbox = data never leaves" (the loop and the tool results still pass through Anthropic).
 - Choosing your own loop "for control" when the customer has nobody to operate it and no constraint requires it.
@@ -251,7 +270,7 @@ Monitoring: application logs.
 
 | Problem in v0 | Objective | Fix |
 |---|---|---|
-| Managed Agents runs on Anthropic surfaces; violates R1 (custody/attestations on Bedrock) | D1.6 | Keep **Bedrock** as the surface. Runtime: **self-hosted Agent SDK in containers in their AWS account** (R4 makes it viable) or a custom workflow with the Messages API on Bedrock. Accepted trade-off: feature lag vs. the Claude API and operating the runtime. |
+| Managed Agents on the Claude API runs on Anthropic's infrastructure; violates R1 (custody/attestations on Bedrock) | D1.6 | Keep **Bedrock** as the surface. Runtime: **self-hosted Agent SDK in containers in their AWS account** (R4 makes it viable) or a custom workflow with the Messages API on Bedrock. Accepted trade-off: feature lag vs. the Claude API and operating the runtime. Managed Agents on Bedrock (beta) is an alternative to review once the committee's attestations cover it. |
 | The R2 gate depends on the prompt ("when in doubt") | D1.1 | **Deterministic** gate in code: `amount > 3000` → case goes to the adjuster queue with the evidence; `issue_payment` does not exist for the agent, only `propose_payment`. |
 | The customer email is irreversible and the agent sends it | D1.1 | Claude drafts; the send is triggered by the workflow after approval (or automatically only for low-amount resolutions already approved by rules). |
 | Subagents return free text → the orchestrator cannot detect "no evidence" or ranges that cross the threshold (2,800–3,400) | D1.4 | Handoff with a schema: `{status, findings[{claim, evidence, source}], missing_info[], amount_min, amount_max}`; if `amount_max > 3000` → adjuster. |
@@ -302,4 +321,4 @@ flowchart LR
 - Structured outputs: https://platform.claude.com/docs/en/build-with-claude/structured-outputs
 - Rate limits: https://platform.claude.com/docs/en/api/rate-limits
 - Agent SDK and headless Claude Code: https://code.claude.com/docs (*Agent SDK* and *Headless mode* sections; ⚠️ verify the exact path)
-- Skilljar (Anthropic Academy), *Claude Architect* path: courses on the Claude API, Agent Skills, MCP, and Claude Code — ⚠️ verify the exact current course names in the path.
+- Claude Academy (free): [Claude Platform 101](https://academy.claude.com/courses/claude-platform-101), [Introduction to subagents](https://academy.claude.com/courses/introduction-to-subagents).

@@ -1,55 +1,58 @@
 # Manual
 
-Everything that does not fit on the front page.
+Everything that does not fit on the front page. Words you don't know are in the [glossary](glossary.md).
+
+Commands are written with `python`. On Mac and Linux, type `python3` instead.
 
 ## Getting started in Claude Code (recommended)
 
 Open the repo in Claude Code and say hi. On the first session Claude runs the `study-setup` skill:
 
 1. It asks your **study language**, your **exam date** and how many **hours a day** you have.
-2. It runs a short **diagnostic test**: 14 questions, 2 per domain, with no feedback until the end. From the results it estimates the hours you need and compares them with the hours you have. If the date isn't realistic, it says so and offers three ways out: move the exam (with the earliest sensible date), study more hours a day, or follow a triage plan that covers the highest-value domains first.
+2. It runs a short **diagnostic test**: 14 questions, 2 per domain, with no feedback until the end. From the results it estimates the hours you need and compares them with the hours you have. If the date isn't realistic, it says so and offers three ways out: move the exam (with the earliest sensible date), study more hours a day, or follow a shorter plan that covers part of each domain, more of the ones worth most.
 3. It builds your personal workspace in `my/` (git-ignored): `profile.json`, a day-by-day `PLAN.md` in your language, and a glossary of the English exam terms if you study in another language.
 4. Every later session opens with today's tasks and days left. Claude coaches in your language (quizzing, Socratic hints, Feynman grading), while the materials stay in English like the exam.
 
-Change your date or pace any time with `/study-setup`. The plan comes from `python tools/make_plan.py --exam YYYY-MM-DD`, which uses the same algorithm as the Study Studio.
+Change your date or pace any time with `/study-setup`. The plan comes from `python tools/make_plan.py --exam YYYY-MM-DD`, which uses the same algorithm as the Study Studio. Add `--triage` for the shorter plan.
 
-## Getting started (manual)
+## Getting started without Claude Code
+
+To practice you need Python 3.9 or later and nothing else: go to [Practice](#practice). Install the rest only if you want to run the labs, which call the Claude API with your own key.
+
+**Mac and Linux**
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
+```
+
+**Windows (PowerShell)**
 
 ```powershell
 python -m venv .venv
-```
-```powershell
 .venv\Scripts\Activate.ps1
-```
-```powershell
 pip install -r requirements.txt
-```
-```powershell
 Copy-Item .env.example .env
 ```
 
-Then follow [modules/00_setup](../modules/00_setup/) (baseline diagnostic) and the **[study plan](study-plan.md)** (6 weeks or a 14-day intensive, with the Skilljar courses mapped to each domain).
+Then follow [modules/00_setup](../modules/00_setup/) (first check of your level) and the **[study plan](study-plan.md)** (6 weeks or a 14-day intensive, with Anthropic's free courses mapped to each domain).
 
 ## Practice
 
-```powershell
-python tools/quiz.py practice -d 3 --tutor
-```
-```powershell
+```bash
+python tools/quiz.py practice -d 3
 python tools/quiz.py review
-```
-```powershell
 python tools/quiz.py mock
-```
-```powershell
 python tools/quiz.py stats
 ```
 
 | Command | What it does |
 |---|---|
-| `practice [-d N] [-o D3.8] [-n 10] [--tutor]` | Adaptive practice: unseen, missed, or overdue questions first. `--tutor` opens a Socratic tutor with Claude when you miss one |
-| `review` | Spaced repetition (Leitner) of what is due today |
-| `mock [--guide dec7\|nov] [-n 60]` | Timed mock exam, items distributed by blueprint weights, per-domain report and estimated scaled score |
+| `practice [-d N] [-o D3.8] [-n 10] [--tutor]` | Adaptive practice: unseen, missed, or overdue questions first. `--tutor` opens a tutor with Claude when you miss one (needs the lab installation and an API key) |
+| `review` | The questions due today: the ones you got right come back later and later, the ones you missed come back soon |
+| `mock [-n 60]` | Timed mock exam, items distributed by blueprint weights, per-domain report and estimated scaled score |
 | `stats` | Accuracy by domain and objective, readiness index, confidence calibration, weakest objectives, trap profile (which reasoning errors catch you) |
 | `validate` | Checks the question bank and flashcards (schema, trap tags, and biases such as "the correct answer is the longest one") |
 
@@ -67,8 +70,9 @@ The Study Studio is an interactive web app. Set your exam date and it builds an 
 
 ```
 docs/
+  glossary.md           the vocabulary, in plain English
   exam-blueprint.md     objectives D1.1–D7.3 + checklist + exam patterns
-  study-plan.md         6-week / 14-day plan + Skilljar courses by domain
+  study-plan.md         6-week / 14-day plan + Anthropic's free courses by domain
   features-roadmap.md   included and proposed learning features
   conventions.md        how to write lessons, labs, questions, and flashcards
 modules/

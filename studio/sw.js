@@ -4,7 +4,7 @@
    - app shell + question data: precached, then stale-while-revalidate;
    - personal copies (data/profile.json, data/progress.json): network first, cache as fallback;
    - Google Fonts: cache first (they never change for a given URL). */
-const VERSION = "e1e2a9d85a";
+const VERSION = "9fe504906a";
 const CACHE = "ccarp-studio-" + VERSION;
 const FONTS = "ccarp-fonts";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "data/meta.json", "data/questions.json", "data/cards.json",

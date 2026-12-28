@@ -1,6 +1,6 @@
 # CCAR-P — Exam Blueprint and Self-Assessment Checklist
 
-> Official source: *Claude Certified Architect – Professional Exam Guide* (Anthropic Partner Academy → Certifications → Architect – Professional).
+> Official source: *Claude Certified Architect – Professional Exam Guide* (Anthropic Partner Academy → Certifications → Architect – Professional). Only people at Claude Partner Network companies [can register](https://anthropic-partners.skilljar.com/page/certification-eligibility).
 > This file is **our own English-language summary** for study purposes; when in doubt, the official guide prevails.
 > Guide in effect for exams **from Dec 7, 2026: v1.1 (Dec 7)**.
 

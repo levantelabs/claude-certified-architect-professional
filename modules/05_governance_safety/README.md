@@ -138,7 +138,7 @@ controls that evidences** the obligation, not the promise to comply.
 
 | Obligation | Architectural control | Notes (⚠️ Verify in the docs / Trust Center) |
 |---|---|---|
-| **Data residency / inference location** | Choose a **surface and region** that guarantee it; on the Claude API and Claude Platform on AWS, `inference_geo` (e.g., `"us"`) sets where inference runs (1.1× price for US-only); in Managed Agents it goes inside `model`, and the workspace can restrict the allowed geos | `inference_geo` is **not** available on Bedrock/Vertex/Foundry: there, the cloud region/endpoint governs. Check which geos and regions exist for your model; don't assume an EU region |
+| **Data residency / inference location** | Choose a **surface and region** that guarantee it; on the Claude API, Claude Platform on AWS and Claude on Google Cloud (Anthropic managed), `inference_geo` (e.g., `"us"`) sets where inference runs (1.1× price for US-only); in Managed Agents it goes inside `model`, and the workspace can restrict the allowed geos | `inference_geo` is **not** available on Bedrock/Vertex/Foundry: there, the cloud region/endpoint governs. Check which geos and regions exist for your model; don't assume an EU region |
 | **Retention** | **ZDR** (Zero Data Retention) agreement where applicable + minimal retention of your own logs, caches, memory, and indexes | Not every feature is ZDR-eligible (e.g., *message threads* are not; some models, such as Fable 5.2 and Opus 5.6, require 30-day retention). Check the eligibility list |
 | **PII / health data** | **Detection and redaction before the model and before the logs**; reversible tokenization in your own vault; minimization | For HIPAA: a BAA with the provider and an eligible configuration (there is an organization-level "HIPAA readiness" mode that disables ineligible features); confirm coverage per product and surface |
 | **Audit** | **Immutable (append-only/WORM) log** of (redacted) prompts, tool calls with parameters, content provenance, human approvals, model version, and prompt version | OpenTelemetry (SDK and API) helps; caution: exported content falls under the destination backend's retention |
@@ -220,4 +220,4 @@ measures that reduce risk the most this week" and a compliance plan for Hansa an
 - OpenTelemetry (audit/observability) — https://platform.claude.com/docs/en/manage-claude/opentelemetry.md
 - Anthropic Trust Center (certifications, ZDR, HIPAA/BAA) — https://trust.anthropic.com (⚠️ Verify in the docs — always check here before claiming a certification)
 - MCP · security and best practices — https://modelcontextprotocol.io
-- Skilljar (*Claude Architect* path): courses on agents, MCP, and tool security in Anthropic Academy.
+- Claude Academy (free): [Deploying Claude Enterprise with confidence](https://academy.claude.com/courses/deploying-claude-enterprise-with-confidence) (lessons 6–12).

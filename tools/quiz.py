@@ -206,10 +206,16 @@ def weighted_sample(bank: list[dict], n: int, weights: dict[int, int]) -> list[d
     for q in bank:
         by_domain[q["domain"]].append(q)
     total_w = sum(weights[d] for d in by_domain)
+    n = min(n, len(bank))
+    exact = {d: n * weights[d] / total_w for d in by_domain}
+    take = {d: min(len(by_domain[d]), int(exact[d])) for d in by_domain}
+    # hand out what rounding down left over, largest remainder first, so the mock has exactly n items
+    while sum(take.values()) < n:
+        d = max((d for d in by_domain if take[d] < len(by_domain[d])), key=lambda d: exact[d] - take[d])
+        take[d] += 1
     picked = []
     for d, qs in by_domain.items():
-        k = min(len(qs), round(n * weights[d] / total_w))
-        picked += random.sample(qs, k)
+        picked += random.sample(qs, take[d])
     random.shuffle(picked)
     return picked
 
@@ -415,7 +421,7 @@ def cmd_brief(args) -> None:
              f"hours/day={prof.get('hours_per_day')}. Coach in that language; keep exam terms in English."]
     try:
         from make_plan import build
-        plan = build(date.fromisoformat(prof["exam_date"]), prof.get("hours_per_day"))
+        plan = build(date.fromisoformat(prof["exam_date"]), prof.get("hours_per_day"), short=prof.get("plan_mode") == "triage")
     except Exception as e:  # never break session start
         plan = {"error": str(e)}
     if "error" in plan:
@@ -501,7 +507,18 @@ def cmd_validate(args) -> None:
     print(f"{len(bank)} questions · by domain {dict(sorted(Counter(q['domain'] for q in bank).items()))}")
     print(f"Correct letters: {dict(sorted(letters.items()))}")
     if singles:
-        print(f"Correct = longest option in {longest}/{singles} ({100 * longest / singles:.0f}%) — ideally < 40%")
+        print(f"Correct = longest option in {longest}/{singles} ({100 * longest / singles:.0f}%)")
+        # length must not give the answer away: with 4 options each rank should hold about 25% of the answers
+        ranks = Counter()
+        for q in bank:
+            if q.get("select") == 1 and len(q.get("options", {})) == 4:
+                by_len = sorted(q["options"], key=lambda k: len(q["options"][k]), reverse=True)
+                ranks[by_len.index(q["answer"][0]) + 1] += 1
+        total = sum(ranks.values())
+        print("Length rank of the correct option (1 = longest): " + ", ".join(f"{r}: {100 * ranks[r] / total:.0f}%" for r in range(1, 5)))
+        for r in range(1, 5):
+            if not 0.12 <= ranks[r] / total <= 0.40:
+                errors.append(f"length gives the answer away: the correct option is number {r} by length in {ranks[r]}/{total} questions (keep each rank between 12% and 40%)")
     print("\n".join(errors) if errors else "✅ No schema errors.")
     sys.exit(1 if errors else 0)
 

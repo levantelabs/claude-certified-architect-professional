@@ -126,6 +126,7 @@ select,input[type=date],input[type=search]{background:var(--surface);border:1px 
 /* question */
 .qcard{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:22px 24px;box-shadow:var(--shadow)}
 .qmeta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.qmeta .chip{white-space:normal;line-height:1.3;min-width:0}
 .diff{font:600 11px var(--mono);color:var(--muted);letter-spacing:.05em}
 .scen p{margin:0 0 10px;max-width:72ch}
 .scen pre{margin:0 0 12px;padding:12px 14px;background:var(--surface-2);border-radius:10px;font:12.5px/1.55 var(--mono);white-space:pre;overflow-x:auto}
@@ -194,6 +195,13 @@ ul.tight{margin:4px 0 0;padding-left:18px} ul.tight li{margin:3px 0}
 .empty{padding:40px 20px;text-align:center;color:var(--muted)}
 .empty b{display:block;font:700 22px var(--serif);color:var(--ink);margin-bottom:6px}
 .confirm{display:inline-flex;gap:8px;align-items:center}
+.lesson{color:var(--ink);text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:3px}
+code{font:.92em var(--mono);background:var(--surface-2);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+.scen ul{margin:0 0 12px;padding-left:20px;max-width:72ch} .scen li{margin:4px 0}
+.tryhead{margin:30px 0 12px}
+.anatomy{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin:14px 0 0}
+.anatomy b{display:block;margin-bottom:3px}
+[hidden]{display:none!important}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 @media (max-width:860px){.g3{grid-template-columns:1fr 1fr}.hero{grid-template-columns:auto 1fr}.hero>.cta{grid-column:1/-1}}
 @media (max-width:760px){
@@ -207,7 +215,7 @@ ul.tight{margin:4px 0 0;padding-left:18px} ul.tight li{margin:3px 0}
   .navbtn .pill{position:absolute;margin:0;transform:translate(12px,-4px);padding:3px 4px}
   .navbtn{position:relative}
   main{padding:20px max(16px,env(safe-area-inset-right,0px)) 96px max(16px,env(safe-area-inset-left,0px))}
-  .g2,.g3{grid-template-columns:1fr}
+  .g2,.g3,.anatomy{grid-template-columns:1fr}.anatomy{gap:12px}
   h1{font-size:28px}
   .qcard{padding:18px 16px}
   .flash{padding:24px 20px}
@@ -268,7 +276,7 @@ const objTitle = id => (META.objectives[id] || {}).title || id;
 
 /* ---------- state + persistence ---------- */
 const LS = "ccarp-studio-v1", LS_MOCK = "ccarp-studio-mock";
-const fresh = () => ({ v: 1, updatedAt: 0, settings: { guide: "dec7", examDate: "", newCards: 15, hours: 0 }, q: {}, c: {}, cal: { guess: [0, 0], unsure: [0, 0], sure: [0, 0] }, traps: {}, days: {}, mocks: [], feyn: {}, log: {} });
+const fresh = () => ({ v: 1, updatedAt: 0, settings: { guide: "dec7", examDate: "", newCards: 15, hours: 0 }, q: {}, c: {}, cal: { guess: [0, 0], unsure: [0, 0], sure: [0, 0] }, traps: {}, days: {}, mocks: [], feyn: {}, read: {}, log: {} });
 let S = fresh();
 try { const l = JSON.parse(localStorage.getItem(LS)); if (l && l.v === 1) S = Object.assign(fresh(), l); } catch {}
 const cloud = { ref: null, timer: null, chain: Promise.resolve() };
@@ -427,34 +435,52 @@ function interleave(items) {
 
 /* ---------- adaptive plan ---------- */
 const MODULES = { 1: "01_solution_design", 2: "02_models_prompting_context", 3: "03_integration", 4: "04_evaluation_testing", 5: "05_governance_safety", 6: "06_stakeholder_lifecycle", 7: "07_devprod_enablement" };
+const REPO = "https://github.com/levantelabs/claude-certified-architect-professional";
+const lessonLink = id => h("a", { class: "lesson", href: `${REPO}/blob/main/modules/${MODULES[id]}/README.md`, target: "_blank", rel: "noopener" }, `Lesson ${id}: ${dom(id).name}`);
+const DOCS = { glossary: `${REPO}/blob/main/docs/glossary.md`, claude: `${REPO}#study-with-claude-as-your-coach`, courses: "https://academy.claude.com/courses", who: "https://anthropic-partners.skilljar.com/page/certification-eligibility" };
+const ext = (href, label) => h("a", { class: "lesson", href, target: "_blank", rel: "noopener" }, label);
 let PLANCACHE = null;
 const startOfDay = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
 const guideFor = () => "dec7";
+/* minutes for one item of each kind; tools/make_plan.py uses the same numbers */
+const MIN = { lesson: 45, card: 0.5, question: 2.5, daily: 46, dailyShort: 20, checkpoint: 40 };
+const COURSES = { 1: ["Claude Platform 101", "Introduction to subagents", 120], 2: ["Give Claude the right context", null, 120], 3: ["Tool use with the Messages API", "Introduction to Model Context Protocol", 150], 4: ["Introduction to evals", null, 60], 5: ["Deploying Claude Enterprise with confidence (lessons 6-12)", null, 70], 6: ["Deploying Claude Enterprise with confidence (lessons 1-3, 13-14)", null, 40], 7: ["Claude Code 101", "Claude Code in action", 150] };
+const lessonDone = id => { const qs = Q.filter(q => q.domain === id); return !!(S.read || {})[id] || qs.filter(q => S.q[q.id]).length >= qs.length / 2; };
+/* the mock on the eve: full length, or what fits a short plan */
+const eveMock = () => !S.settings.triage || S.settings.hours >= 2.5 ? { n: 60, mins: 165 } : S.settings.hours >= 2 ? { n: 40, mins: 110 } : { n: 20, mins: 55 };
 function buildPlan() {
   const ex = S.settings.examDate; if (!ex) return null;
   const t0 = startOfDay(Date.now()), examT = new Date(ex + "T00:00").getTime();
   const left = Math.round((examT - t0) / DAY);
   if (left < 0) return { past: true, days: [] };
-  const w = weights(), ds = domStats();
+  const w = weights(), ds = domStats(), lv = domLevels();
+  const cov = S.settings.triage ? triage(left).cover : null; // short plan: share of each domain that fits
   // content left at the start of today, so today's progress counts toward today's quota
   const remQ = {}, remC = {};
   for (const d of META.domains) { remQ[d.id] = 0; remC[d.id] = 0; }
   const k0 = dayKey();
   for (const q of Q) { const r = S.q[q.id]; if (!r || (r.n === 1 && dayKey(r.at) === k0 && !r.mock)) remQ[q.domain]++; }
   for (const c of CARDS) { const r = S.c[c.id]; if (!r || r.first === k0) remC[c.domain]++; }
+  if (cov) for (const d of META.domains) { remQ[d.id] = Math.round(remQ[d.id] * cov[d.id]); remC[d.id] = Math.round(remC[d.id] * cov[d.id]); }
   const totQ = Object.values(remQ).reduce((a, b) => a + b, 0), totC = Object.values(remC).reduce((a, b) => a + b, 0);
   const eve = left >= 3 ? left - 1 : -1;            // day before the exam: full mock + consolidation
   const learnDays = Math.max(1, left >= 3 ? left - 1 : left);
-  const checkpoint = left >= 5 ? Math.floor(learnDays / 2) : -1;
+  const checkpoint = left >= 5 && !cov ? Math.floor(learnDays / 2) : -1;
   const objs = weakestObjectives(99).map(o => o.id);
+  const byWeight = [...META.domains].sort((a, b) => w[b.id] - w[a.id]).map(d => d.id);
+  const lessons = new Set(META.domains.filter(d => !lessonDone(d.id) && (!cov || cov[d.id] >= 0.6)).map(d => d.id));
+  // courses only for domains that tested weak, cut into sessions that fit the day
+  const courses = cov ? [] : byWeight.filter(id => lv[id].n >= 2 && lv[id].level < 0.5).map(id => ({ id, left: COURSES[id][2], name: COURSES[id].slice(0, 2).filter(Boolean).join(" + ") }));
+  const coursePerDay = courses.reduce((a, c) => a + c.left, 0) / learnDays;
   const days = [], usedObj = new Set(); let qLeft = totQ, cLeft = totC;
   for (let i = 0; i <= left; i++) {
-    const date = t0 + i * DAY, day = { i, date, tasks: [], focus: [], nq: 0, nc: 0, f: 0, m: 0, mins: 0 };
+    const date = t0 + i * DAY, day = { i, date, tasks: [], focus: [], lessons: [], course: null, nq: 0, nc: 0, f: 0, m: 0, mins: 0 };
     if (i === left) { day.kind = "exam"; day.tasks.push("Exam day: skim Rules & traps for 15 min and clear only due cards. No new material."); days.push(day); continue; }
     if (i === eve) {
-      day.kind = "eve"; day.m = 1;
-      day.tasks.push(`Full timed mock (${Math.min(60, Q.length)} items)`, "Review every missed mock item and its trap", "Clear everything due", "Re-read the weakest module's decision tables");
-      day.mins = 165; days.push(day); continue;
+      const em = eveMock();
+      day.kind = "eve"; day.m = 1; day.mockN = em.n;
+      day.tasks.push(`Timed mock: ${em.n} questions`, "Go over every question you missed and its trap", "Clear everything due", "Re-read the decision tables of your weakest lesson");
+      day.mins = em.mins; days.push(day); continue;
     }
     const daysRem = learnDays - Math.min(i, learnDays - 1);
     day.nq = Math.max(0, Math.ceil(qLeft / daysRem)); day.nc = Math.max(0, Math.ceil(cLeft / daysRem));
@@ -464,19 +490,50 @@ function buildPlan() {
     day.focus = need.slice(0, 2).map(x => x[1]);
     let tq = day.nq, tc = day.nc;
     for (const id of need.map(x => x[1])) { const a = Math.min(remQ[id], tq); remQ[id] -= a; tq -= a; const b = Math.min(remC[id], tc); remC[id] -= b; tc -= b; }
-    day.f = 2; const fo = objs.filter(o => day.focus.includes(+o[1]) && !usedObj.has(o)).slice(0, 2); fo.forEach(o => usedObj.add(o));
-    if (day.focus.length) day.tasks.push(`Read ${day.focus.map(id => "modules/" + MODULES[id]).join(" and ")} (decision tables + common distractors)`);
+    const nl = Math.ceil(lessons.size / daysRem);
+    day.lessons = [...day.focus, ...need.map(x => x[1]), ...byWeight].filter((id, k, a) => lessons.has(id) && a.indexOf(id) === k).slice(0, nl);
+    day.lessons.forEach(id => lessons.delete(id));
+    day.mins = Math.round(day.nc * MIN.card + day.nq * MIN.question + (cov ? MIN.dailyShort : MIN.daily) + day.lessons.length * MIN.lesson + (i === checkpoint ? MIN.checkpoint : 0));
+    if (courses.length) {
+      const room = S.settings.hours ? S.settings.hours * 60 - day.mins : coursePerDay;
+      const c = courses[0], take = Math.min(c.left, Math.floor(Math.max(room, i === learnDays - 1 ? coursePerDay : 0) / 15) * 15);
+      if (take >= 15) { day.course = { ...c, take }; c.left -= take; day.mins += take; if (c.left <= 0) courses.shift(); }
+    }
+    day.f = cov ? 0 : 2; const fo = objs.filter(o => day.focus.includes(+o[1]) && !usedObj.has(o)).slice(0, 2); if (day.f) fo.forEach(o => usedObj.add(o));
+    for (const id of day.lessons) day.tasks.push(["Read ", lessonLink(id)]);
+    if (day.course) day.tasks.push(courseTask(day.course));
     if (day.nc) day.tasks.push(`Learn ${day.nc} new cards`);
-    if (day.nq) day.tasks.push(`Answer ${day.nq} new scenario questions`);
+    if (day.nq) day.tasks.push(`Answer ${day.nq} new questions`);
     day.tasks.push("Clear everything due (cards + questions)");
-    day.tasks.push(`Explain it back: ${fo.join(", ") || "2 weakest objectives"}`);
-    if (i === checkpoint) { day.m = 1; day.tasks.push("Checkpoint mock: 20 items"); }
-    day.mins = Math.round(day.nc * 0.5 + day.nq * 2.5 + 16 + 30 + (i === checkpoint ? 40 : 0));
+    if (day.f) day.tasks.push(`Explain in your own words: ${fo.map(o => objTitle(o)).join("; ") || "your 2 weakest objectives"}`);
+    if (i === checkpoint) { day.m = 1; day.mockN = 20; day.tasks.push("Checkpoint mock: 20 questions"); }
     days.push(day);
   }
-  return { left, days, guide: guideFor(ex) };
+  return { left, days, guide: guideFor(ex), extra: courses.filter(c => c.left > 0), cover: cov };
 }
-const COURSES = { 1: ["Deployment Architecture", "Introduction to subagents", 90], 2: ["Claude Platform & Model Foundations", "Claude Platform 101", 120], 3: ["Introduction to Model Context Protocol", "Building with the Claude API", 150], 4: ["Building with the Claude API (evals)", null, 60], 5: ["AI Capabilities and Limitations", "Deployment Architecture", 60], 6: ["Delivery Methodology", null, 60], 7: ["Claude Code 101", "Claude Code in Action", 90] };
+const courseTask = c => ["Free Anthropic course for D" + c.id + ": ", ext(DOCS.courses, c.name), ` (${c.take < COURSES[c.id][2] ? `${c.take} of about ${COURSES[c.id][2]}` : `about ${c.take}`} min)`];
+/* minutes each domain still needs, and the fixed part of the plan (mocks and daily review) */
+function planNeeds(left) {
+  const lv = domLevels(), learnDays = Math.max(1, left >= 3 ? left - 1 : left), per = {}, weak = [];
+  for (const d of META.domains) {
+    const rq = Q.filter(q => q.domain === d.id && !S.q[q.id]).length, rc = CARDS.filter(c => c.domain === d.id && !S.c[c.id]).length;
+    const isWeak = lv[d.id].n >= 2 && lv[d.id].level < 0.5; if (isWeak) weak.push(d.id);
+    per[d.id] = { study: ((lessonDone(d.id) ? 0 : MIN.lesson) + rc * MIN.card + rq * MIN.question) * (1.6 - lv[d.id].level), course: isWeak ? COURSES[d.id][2] : 0 };
+  }
+  return { lv, per, weak, learnDays, fixed: (left >= 3 ? 165 : 60) + 30 * learnDays + (left >= 5 ? MIN.checkpoint : 0) };
+}
+/* the short plan: split the hours you have by exam value (weight x gap), heaviest and weakest domains first */
+function triage(left) {
+  const { lv, per, learnDays } = planNeeds(left), w = weights();
+  let budget = Math.max(0, S.settings.hours * 60 * (left >= 3 ? learnDays : Math.max(1, left)) - MIN.dailyShort * learnDays);
+  const alloc = {}, open = new Set(META.domains.map(d => d.id)); open.forEach(d => { alloc[d] = 0; });
+  while (open.size && budget > 1) {
+    const val = d => w[d] * (1.1 - lv[d].level), tot = [...open].reduce((a, d) => a + val(d), 0); let spill = 0;
+    for (const d of [...open]) { const give = budget * val(d) / tot, room = per[d].study - alloc[d]; if (give >= room) { alloc[d] = per[d].study; spill += give - room; open.delete(d); } else alloc[d] += give; }
+    budget = spill;
+  }
+  return { cover: Object.fromEntries(META.domains.map(d => [d.id, per[d.id].study ? alloc[d.id] / per[d.id].study : 1])) };
+}
 function domLevels() {
   const out = {};
   for (const d of META.domains) {
@@ -488,23 +545,17 @@ function domLevels() {
 }
 function feasibility(pl) {
   if (!pl || pl.past || !S.settings.hours) return null;
-  const lv = domLevels(), w = weights(), left = pl.left;
-  const learnDays = Math.max(1, left >= 3 ? left - 1 : left);
-  let req = (left >= 3 ? 165 : 60) + 30 * learnDays + (left >= 5 ? 40 : 0);
-  const weak = [];
-  for (const d of META.domains) {
-    const rq = Q.filter(q => q.domain === d.id && !S.q[q.id]).length, rc = CARDS.filter(c => c.domain === d.id && !S.c[c.id]).length;
-    const isWeak = lv[d.id].n >= 2 && lv[d.id].level < 0.5; if (isWeak) weak.push(d.id);
-    req += (45 + rc * 0.5 + rq * 2.5) * (1.6 - lv[d.id].level) + (isWeak ? COURSES[d.id][2] : 0);
-  }
+  const left = pl.left, w = weights(), { lv, per, weak, fixed } = planNeeds(left);
+  const req = fixed + Object.values(per).reduce((a, x) => a + x.study + x.course, 0);
   const avail = S.settings.hours * 60 * Math.max(1, left), ratio = req / avail;
-  const measured = Object.values(lv).filter(x => x.n).length;
+  const measured = Object.values(lv).reduce((a, x) => a + x.n, 0) >= 7;
+  const right = Object.values(lv).reduce((a, x) => a + x.ok, 0), tried = Object.values(lv).reduce((a, x) => a + x.n, 0);
   const base = measured ? Object.entries(lv).reduce((a, [d, x]) => a + w[d] * x.level, 0) / Object.values(w).reduce((a, b) => a + b, 0) : null;
   const needH = Math.ceil(req / Math.max(1, left) / 30) / 2;
   const moveTo = dayKey(startOfDay(Date.now()) + (Math.ceil(req / (S.settings.hours * 60)) + 1) * DAY);
   const readiness = base == null ? null : base >= 0.75 ? "ready" : base >= 0.55 ? "gaps" : "not_ready";
   const effort = needH >= Math.max(5, S.settings.hours * 1.5) ? "very high" : "high";
-  return { req, avail, ratio, verdict: ratio <= 1 ? "feasible" : ratio <= 1.25 ? "tight" : "not_feasible", needH, moveTo, base, weak, lv, readiness, effort };
+  return { req, avail, ratio, verdict: ratio <= 1 ? "feasible" : ratio <= 1.25 ? "tight" : "not_feasible", needH, moveTo, base, right, tried, weak, lv, readiness, effort };
 }
 function pickDiagnostic() {
   const out = [];
@@ -525,20 +576,26 @@ function FeasBox(pl) {
   const hrs = h("select", { "aria-label": "Hours per day", onchange: e => { S.settings.hours = +e.target.value; touch(); render(); } },
     h("option", { value: 0 }, "Hours a day?"), [...new Set([1, 1.5, 2, 3, 4, 5, 6, S.settings.hours || 1])].sort((a, b) => a - b).map(x => h("option", { value: x }, `${x} h a day`)));
   hrs.value = S.settings.hours || 0;
-  const answered = Object.keys(S.q).length;
-  box.append(h("div", { class: "row" }, hrs,
-    answered < 7 ? h("button", { class: "btn", type: "button", onclick: startDiagnostic }, "Take the diagnostic · 14 questions · 25 min") : null));
+  const answered = Object.keys(S.q).length, needsCheck = !S.diag && answered < 14;
+  box.append(h("div", { class: "row" }, hrs, needsCheck ? checkButton("btn") : null));
   const f = feasibility(pl);
-  if (!f) { box.append(h("p", { class: "small muted", style: "margin:8px 0 0" }, answered < 7 ? "Set your hours and take the diagnostic: the Studio then tells you whether the date is realistic." : "Set your daily hours to check whether the date is realistic.")); return box; }
+  if (!f) { box.append(h("p", { class: "small muted", style: "margin:8px 0 0" }, needsCheck ? "Say how many hours a day you have and take the 14-question check: you'll see whether the date is realistic." : "Say how many hours a day you have to see whether the date is realistic.")); return box; }
   const fmt = k => new Date(k + "T12:00").toLocaleDateString("en-US", { month: "short", day: "numeric" });
   const exam = fmt(S.settings.examDate);
   const tone = k => ({ good: ["var(--good)", "var(--good-bg)"], warn: ["var(--warn)", "var(--warn-bg)"], bad: ["var(--bad)", "var(--bad-bg)"] })[k];
   const setAllIn = on => { S.settings.allIn = on ? { since: dayKey(), from: S.settings.hours } : null; if (on) S.settings.hours = f.needH; touch(); render(); };
-  const moveBtn = (primary) => h("button", { class: "btn" + (primary ? " primary" : ""), type: "button", onclick: () => { S.settings.allIn = null; setExamDate(f.moveTo); } }, `Move exam to ${fmt(f.moveTo)}`);
-  const baseLine = f.base != null ? `Baseline: ${pct(f.base)} weighted${f.weak.length ? ` · weak: ${f.weak.map(d => "D" + d).join(", ")} (Skilljar courses added to the plan)` : ""}.` : "No baseline yet: this assumes an average level. The diagnostic makes it precise.";
+  const moveBtn = (primary) => h("button", { class: "btn" + (primary ? " primary" : ""), type: "button", onclick: () => { S.settings.allIn = null; S.settings.triage = false; setExamDate(f.moveTo); } }, `Move exam to ${fmt(f.moveTo)}`);
+  const baseLine = f.base != null ? `So far you have ${f.right} of ${f.tried} questions right.${f.weak.length ? ` Weakest: ${f.weak.map(d => dom(d).short).join(", ")}. The plan adds a free Anthropic course for ${f.weak.length === 1 ? "it" : "each"}.` : ""}` : "This assumes an average level. The 14-question check makes it precise.";
   const gateMock = S.mocks.filter(x => !x.diag && x.n >= 15 && Date.now() - x.at < 2.5 * DAY).pop();
   let v;
-  if (S.settings.allIn) {
+  if (S.settings.triage) {
+    const [, bg] = tone("warn"), c = pl.cover || {};
+    v = h("div", { class: "box", style: `margin-top:10px;background:${bg};border-color:transparent` },
+      h("b", null, `Short plan: what fits by ${exam} at ${S.settings.hours} h a day.`),
+      h("p", { class: "small", style: "margin:6px 0 0" }, "Share of each domain you'll cover: " + [...META.domains].sort((a, b) => b.weight - a.weight).map(d => `${d.short} ${pct(c[d.id])}`).join(" · ") + "."),
+      h("p", { class: "small", style: "margin:6px 0 0" }, "What's left out is a risk on exam day."),
+      h("div", { class: "row", style: "margin-top:10px" }, f.ratio > 1 ? moveBtn(false) : null, h("button", { class: "btn ghost", type: "button", onclick: () => { S.settings.triage = false; touch(); render(); } }, "Back to the full plan")));
+  } else if (S.settings.allIn) {
     // the learner kept the date against the advice: re-check the pace every day, let them decide again
     const pc = f.verdict === "feasible" ? "good" : f.verdict === "tight" ? "warn" : "bad";
     const [c, bg] = tone(pc);
@@ -563,15 +620,16 @@ function FeasBox(pl) {
     v = h("div", { class: "box", style: `margin-top:10px;background:${bg};border-color:transparent` },
       h("div", { class: "row" }, h("b", { style: `color:${c}` }, title), h("span", { class: "spacer" }), h("span", { class: "small mono" }, `needs ≈${(f.req / 60).toFixed(1)} h · you have ≈${(f.avail / 60).toFixed(1)} h`)),
       h("p", { class: "small", style: "margin:6px 0 0" }, baseLine),
-      h("p", { class: "small", style: "margin:10px 0 4px" }, h("b", null, "Recommended: move the exam. "), "A failed attempt means a 14-day wait and a new fee. Check the rescheduling rules in Partner Academy → Certifications."),
+      h("p", { class: "small", style: "margin:10px 0 4px" }, h("b", null, "Recommended: move the exam. "), "A failed attempt means a 14-day wait and a new fee. Check the rescheduling rules on the page where you booked it."),
       h("div", { class: "row" }, moveBtn(true)),
       h("p", { class: "small", style: "margin:12px 0 4px" }, h("b", null, "Or keep the date and go all in. "), `That means about ${f.needH} h a day, every day until the exam (${f.effort} effort). The Studio re-checks your pace each day and lets you change your mind at any point.`),
       h("div", { class: "row" }, h("button", { class: "btn", type: "button", onclick: () => setAllIn(true) }, `Keep ${exam} · ${f.needH} h a day`)),
-      h("p", { class: "small muted", style: "margin:10px 0 0" }, "Either way, the plan already puts the heaviest, weakest domains first."));
+      h("p", { class: "small", style: "margin:12px 0 4px" }, h("b", null, "Or keep the date and your hours, with a shorter plan. "), "It covers part of each domain, the heaviest and weakest first, and tells you what is left out."),
+      h("div", { class: "row" }, h("button", { class: "btn", type: "button", onclick: () => { S.settings.triage = true; S.settings.allIn = null; touch(); render(); } }, "Use a shorter plan")));
   } else {
-    const [c, bg] = tone(f.verdict === "feasible" ? "good" : "warn");
+    const low = f.readiness === "not_ready", [c, bg] = tone(f.verdict === "feasible" && !low ? "good" : "warn");
     v = h("div", { class: "box", style: `margin-top:10px;background:${bg};border-color:transparent` },
-      h("div", { class: "row" }, h("b", { style: `color:${c}` }, f.verdict === "feasible" ? "The date is realistic." : "Doable, with no slack."), h("span", { class: "spacer" }), h("span", { class: "small mono" }, `needs ≈${(f.req / 60).toFixed(1)} h · you have ≈${(f.avail / 60).toFixed(1)} h`)),
+      h("div", { class: "row" }, h("b", { style: `color:${c}` }, f.verdict !== "feasible" ? "Doable, with no slack." : low ? "You have enough hours, and a lot of ground to cover." : "The date is realistic."), h("span", { class: "spacer" }), h("span", { class: "small mono" }, `needs ≈${(f.req / 60).toFixed(1)} h · you have ≈${(f.avail / 60).toFixed(1)} h`)),
       h("p", { class: "small", style: "margin:6px 0 0" }, baseLine + (f.verdict === "tight" ? " Add 30 minutes on one or two days, or accept lighter coverage of the lowest-weight domains." : "")));
     if (gateMock && gateMock.pct < 0.65) v.append(h("p", { class: "small", style: "margin:6px 0 0" }, h("b", null, `Checkpoint: your last mock scored ${pct(gateMock.pct)} (under 65%). `), "Consider moving the exam."), h("div", { class: "row", style: "margin-top:8px" }, moveBtn(false)));
   }
@@ -580,30 +638,33 @@ function FeasBox(pl) {
 }
 function planToday() { const d = PLANCACHE && PLANCACHE.days && PLANCACHE.days[0]; return d && !d.kind ? d : null; }
 function setExamDate(v) { S.settings.examDate = v; if (v) S.settings.guide = guideFor(v); touch(); render(); }
+const checkButton = cls => h("button", { class: cls, type: "button", onclick: startDiagnostic }, "Take the 14-question check · 25 min");
 function PlanPanel() {
   const sec = h("section", { class: "panel", style: "margin-top:16px" });
   if (!S.settings.examDate) {
-    sec.append(h("h2", null, "When is your exam?"), h("p", { class: "small muted", style: "margin:0 0 12px" }, "Set the date and the Studio builds a day-by-day plan that covers every question and card in time, then adapts it each day to what you've done and where you're weak."),
-      h("input", { type: "date", "aria-label": "Exam date", min: dayKey(), onchange: e => setExamDate(e.target.value) }));
+    sec.append(h("h2", null, "When is your exam?"), h("p", { class: "small muted", style: "margin:0 0 12px" }, "With a date you get a day-by-day plan that covers every question and card in time and adapts to what you miss. Not booked yet? Pick a date to aim for, or leave it empty: everything else works without it."),
+      h("div", { class: "row" }, h("input", { type: "date", "aria-label": "Exam date", min: dayKey(), onchange: e => setExamDate(e.target.value) }),
+        !S.diag && Object.keys(S.q).length < 14 && Object.keys(S.q).length >= 1 ? checkButton("btn") : null));
     return sec;
   }
   const pl = PLANCACHE;
   if (!pl || pl.past) { sec.append(h("h2", null, "Your exam date has passed"), h("p", { class: "small muted" }, "Set a new date in Settings to get a fresh plan.")); return sec; }
   const tl = todayLog(), t = pl.days[0], dueLeft = dueCards().length + dueQs().length;
   sec.append(h("div", { class: "row" }, h("h2", { style: "margin:0" }, pl.left === 0 ? "Exam day." : `${pl.left} day${pl.left === 1 ? "" : "s"} to go · today`), h("span", { class: "spacer" }),
-    h("span", { class: "chip" }, "Guide v1.1"), t.mins ? h("span", { class: "chip" }, `≈ ${Math.round(t.mins / 5) * 5} min`) : null));
+    t.mins ? h("span", { class: "chip" }, `≈ ${Math.round(t.mins / 5) * 5} min`) : null));
   sec.append(FeasBox(pl));
   const items = [];
   if (t.kind === "exam") items.push([t.tasks[0], null]);
   else {
-    const focusTxt = t.focus.length ? ` · focus ${t.focus.map(id => "D" + id).join(" + ")}` : "";
-    if (t.tasks[0] && t.tasks[0].startsWith("Read")) items.push([t.tasks[0], null]);
+    const focusTxt = t.focus.length ? ` · mostly ${t.focus.map(id => dom(id).short).join(" and ")}` : "";
+    for (const id of t.lessons) items.push([["Read ", lessonLink(id), " (45 min) ", h("button", { class: "btn ghost small", type: "button", style: "padding:2px 8px", onclick: () => { S.read = S.read || {}; S.read[id] = dayKey(); touch(); render(); } }, "Mark as read")], null]);
+    if (t.course) items.push([courseTask(t.course), null]);
     if (t.nc) items.push([`Learn ${t.nc} new cards${focusTxt}`, [tl.nc || 0, t.nc]]);
-    if (t.nq) items.push([`Answer ${t.nq} new scenario questions${focusTxt}`, [tl.nq || 0, t.nq]]);
+    if (t.nq) items.push([`Answer ${t.nq} new questions${focusTxt}`, [tl.nq || 0, t.nq]]);
     items.push([`Clear everything due (${dueLeft} left)`, [dueLeft ? 0 : 1, 1]]);
-    if (t.f) items.push(["Explain 2 objectives back (Feynman)", [tl.f || 0, t.f]]);
-    if (t.m) items.push([t.kind === "eve" ? "Full timed mock, then review every miss" : "Checkpoint mock: 20 items", [tl.m || 0, t.m]]);
-    if (t.kind === "eve") items.push(["Re-read the weakest module's decision tables", null]);
+    if (t.f) items.push(["Explain 2 objectives in your own words", [tl.f || 0, t.f]]);
+    if (t.m) items.push([`${t.kind === "eve" ? "Timed" : "Checkpoint"} mock: ${t.mockN} questions, then go over every miss`, [tl.m || 0, t.m]]);
+    if (t.kind === "eve") items.push(["Re-read the decision tables of your weakest lesson", null]);
   }
   const list = h("div", { style: "margin-top:10px" });
   for (const [txt, prog] of items) {
@@ -623,6 +684,7 @@ function PlanPanel() {
       det.append(h("div", { class: "lrow", style: "align-items:flex-start" }, h("div", { style: "width:96px;flex:none" }, h("b", { class: "small" }, d.i === 0 ? "Today" : lbl), d.mins ? h("div", { class: "small muted mono" }, `≈${Math.round(d.mins / 5) * 5} min`) : null),
         h("div", { class: "t" }, d.focus.length ? h("div", { class: "row", style: "margin-bottom:4px" }, d.focus.map(id => domChip(id))) : null, h("ul", { class: "tight small" }, d.tasks.map(x => h("li", null, x))))));
     }
+    if (pl.extra && pl.extra.length) det.append(h("p", { class: "small" }, "Didn't fit your hours, do it if you find the time: ", pl.extra.map((c, i) => [i ? "; " : "", `${c.name} (D${c.id}, ${c.left} min)`]), "."));
     det.append(h("p", { class: "small muted" }, "The plan recalculates every time you open the Studio: fall behind and the remaining days absorb it; get ahead and they get lighter."));
     sec.append(det);
   }
@@ -648,16 +710,16 @@ function Review(main) {
   const top = bar(); main.append(top);
   const card = h("article", { class: "qcard" });
   card.append(h("div", { class: "qmeta" }, domChip(q.domain), h("span", { class: "chip" }, q.objective + " · " + objTitle(q.objective)), h("span", { class: "spacer" }), h("span", { class: "diff" }, q.id)));
-  card.append(h("div", { class: "scen" }, scenarioNodes(q.scenario)), h("div", { class: "qtext" }, q.question));
+  card.append(h("div", { class: "scen" }, scenarioNodes(q.scenario)), h("div", { class: "qtext" }, rich(q.question)));
   if (q.select > 1) card.append(h("div", { class: "selhint" }, `Select ${q.select}.`));
   const opts = h("div", { class: "opts" });
   for (const L of Object.keys(q.options)) {
     const right = q.answer.includes(L);
-    const b = h("div", { class: "opt " + (right ? "ok" : "") }, h("span", { class: "opt-l" }, L), h("span", { class: "opt-t" }, q.options[L],
-      !right ? h("span", { class: "why" }, q.traps && q.traps[L] ? [trapChip(q.traps[L]), " "] : null, (q.distractors || {})[L] || "") : null));
+    const b = h("div", { class: "opt " + (right ? "ok" : "") }, h("span", { class: "opt-l" }, L), h("span", { class: "opt-t" }, rich(q.options[L]),
+      !right ? h("span", { class: "why" }, q.traps && q.traps[L] ? [trapChip(q.traps[L]), " "] : null, rich((q.distractors || {})[L])) : null));
     opts.append(b);
   }
-  card.append(opts, h("div", { class: "debrief" }, h("div", { class: "box" }, h("h4", null, `Why ${q.answer.join(" + ")}`), h("p", null, q.rationale))));
+  card.append(opts, h("div", { class: "debrief" }, h("div", { class: "box" }, h("h4", null, `Why ${q.answer.join(" + ")}`), h("p", null, rich(q.rationale)))));
   main.append(card);
   const bottom = bar(); main.append(bottom);
   for (const r of [top, bottom]) { const bs = r.querySelectorAll("button"); bs[0].onclick = () => step(-1); bs[1].onclick = () => step(1); }
@@ -698,11 +760,16 @@ document.addEventListener("keydown", e => {
 /* ---------- shared bits ---------- */
 function domChip(id, label) { const d = dom(id); return h("span", { class: "chip" }, h("i", { class: "dot", style: `background:${dcolor(id)}` }), label || `D${id} · ${d.short}`); }
 function trapChip(tag) { return h("span", { class: "chip trap", title: META.traps[tag] || "" }, "⚑ " + (TRAP_LABEL[tag] || tag)); }
+/* `code` inside a sentence becomes <code>, never raw backticks */
+const rich = text => String(text == null ? "" : text).split(/`([^`\n]+)`/).map((x, i) => i % 2 ? h("code", null, x) : x);
 function scenarioNodes(text) {
   return text.split(/\n{2,}/).map(p => {
     const lines = p.split("\n");
+    // a plain bullet list, with or without an intro line, reads as a list; logs, configs and tables keep their columns
+    const at = lines.findIndex(l => /^- /.test(l));
+    if (at >= 0 && at <= 1 && lines.slice(at).every(l => /^- /.test(l))) return [at ? h("p", null, rich(lines[0])) : null, h("ul", null, lines.slice(at).map(l => h("li", null, rich(l.slice(2)))))];
     const code = lines.length > 1 && lines.some(l => /^\s{2,}\S|^[\w.\-]+:\s*$|\S\s{2,}\S|^\s*[-|]\s/.test(l));
-    return code ? h("pre", null, p) : h("p", null, p);
+    return code ? h("pre", { tabindex: "0" }, p) : h("p", null, rich(p));
   });
 }
 
@@ -716,11 +783,11 @@ function QuestionCard(q, opts = {}) {
     h("span", { class: "diff" }, "●".repeat(q.difficulty || 1) + "○".repeat(3 - (q.difficulty || 1))), h("span", { class: "spacer" }),
     opts.label ? h("span", { class: "diff" }, opts.label) : null));
   root.append(h("div", { class: "scen" }, scenarioNodes(q.scenario)));
-  root.append(h("div", { class: "qtext" }, q.question));
+  root.append(h("div", { class: "qtext" }, rich(q.question)));
   if (q.select > 1) root.append(h("div", { class: "selhint" }, `Select ${q.select}.`));
   const optWrap = h("div", { class: "opts", role: "group", "aria-label": "Options" });
   for (const L of letters) {
-    const b = h("button", { class: "opt", type: "button", "aria-pressed": picks.includes(L) ? "true" : "false", onclick: () => toggle(L) }, h("span", { class: "opt-l" }, L), h("span", { class: "opt-t" }, q.options[L]));
+    const b = h("button", { class: "opt", type: "button", "aria-pressed": picks.includes(L) ? "true" : "false", onclick: () => toggle(L) }, h("span", { class: "opt-l" }, L), h("span", { class: "opt-t" }, rich(q.options[L])));
     optEls[L] = b; optWrap.append(b);
   }
   root.append(optWrap);
@@ -775,7 +842,7 @@ function showReview(q, picks, res, debrief, optEls, o = {}) {
     const b = optEls[L]; b.disabled = true;
     if (q.answer.includes(L)) b.classList.add("ok"); else if (picks.includes(L)) b.classList.add("no");
     if (picks.includes(L) && !q.answer.includes(L)) {
-      b.append(h("span", { class: "why" }, q.traps && q.traps[L] ? [trapChip(q.traps[L]), " "] : null, (q.distractors || {})[L] || ""));
+      b.append(h("span", { class: "why" }, q.traps && q.traps[L] ? [trapChip(q.traps[L]), " "] : null, rich((q.distractors || {})[L])));
     }
   }
   debrief.replaceChildren();
@@ -783,14 +850,15 @@ function showReview(q, picks, res, debrief, optEls, o = {}) {
   debrief.append(h("div", { class: "verdict " + (ok ? "ok" : "no") }, ok ? "Correct." : `Not quite — the answer is ${ans}.`));
   if (!ok && o.conf === "sure") debrief.append(h("div", { class: "box warn" }, h("h4", null, "Confidently wrong"), h("p", null, "These are the most valuable misses. Find the clue in the scenario that rules your pick out before moving on.")));
   if (ok && o.conf === "guess") debrief.append(h("div", { class: "box" }, h("p", { class: "small" }, "Right, but a guess — it stays on a short review interval until you can explain it.")));
-  debrief.append(h("div", { class: "box" }, h("h4", null, `Why ${ans}`), h("p", null, q.rationale)));
+  debrief.append(h("div", { class: "box" }, h("h4", null, `Why ${ans}`), h("p", null, rich(q.rationale))));
   const others = Object.keys(q.options).filter(L => !q.answer.includes(L) && !picks.includes(L));
   if (others.length) {
     const det = h("details", { class: "others" }, h("summary", null, "Why the other options fail"));
-    for (const L of others) det.append(h("div", { class: "lrow" }, h("span", { class: "opt-l" }, L), h("div", { class: "t small" }, q.traps && q.traps[L] ? [trapChip(q.traps[L]), " "] : null, (q.distractors || {})[L] || "")));
+    for (const L of others) det.append(h("div", { class: "lrow" }, h("span", { class: "opt-l" }, L), h("div", { class: "t small" }, q.traps && q.traps[L] ? [trapChip(q.traps[L]), " "] : null, rich((q.distractors || {})[L]))));
     debrief.append(det);
   }
-  if (q.refs && q.refs.length) debrief.append(h("div", { class: "refs small" }, "Docs: ", q.refs.map((r, i) => [i ? " · " : "", h("a", { href: r, target: "_blank", rel: "noopener" }, r.replace(/^https:\/\//, ""))])));
+  debrief.append(h("div", { class: "small" }, "Want the background? ", lessonLink(q.domain)));
+  if (q.refs && q.refs.length) debrief.append(h("div", { class: "refs small" }, "Official docs: ", q.refs.map((r, i) => [i ? " · " : "", h("a", { href: r, target: "_blank", rel: "noopener" }, r.replace(/^https:\/\//, ""))])));
   const row = h("div", { class: "row" });
   if (!ok && AI) row.append(coachButton(q, picks, debrief));
   row.append(h("span", { class: "spacer" }));
@@ -826,12 +894,40 @@ Why their pick fails: ${picks.filter(p => !q.answer.includes(p)).map(p => (q.dis
   return btn;
 }
 
+/* ---------- first visit: what the exam asks, a real question to try, and where to start ---------- */
+const TRY_ID = "D1-005";
+const isNew = () => !S.settings.examDate && !S.diag && !S.mocks.length && !Object.keys(S.c).length && Object.keys(S.q).filter(id => id !== TRY_ID).length === 0;
+function Welcome(main) {
+  main.append(h("h1", null, "What would you decide?"),
+    h("p", { class: "lede" }, "That is what the Claude Certified Architect – Professional exam asks, 70 times in 120 minutes. Each question describes a company's situation and gives you options that all sound sensible. You pick the one that fits. You don't write code. You pass with 720 out of 1,000."));
+  const act = h("div", { class: "row", style: "margin-top:16px" }, checkButton("btn primary"), h("span", { class: "small muted" }, "It shows where you stand in each of the seven domains. You'll miss many, and that's fine."));
+  main.append(act);
+  main.append(h("h2", { class: "tryhead" }, "Try one now"),
+    h("p", { class: "small muted", style: "margin:0 0 12px;max-width:62ch" }, "Look for the sentence that rules options out. Pick an answer, say how sure you are, and check it."));
+  const q = QBY[TRY_ID] || Q[0];
+  const after = h("div");
+  const card = QuestionCard(q, { onDone: () => { renderNav(); after.replaceChildren(
+    h("div", { class: "row", style: "margin-top:16px" }, checkButton("btn primary"), h("button", { class: "btn", type: "button", onclick: () => go("sprint") }, "Go straight to a 25-minute sprint"))); } });
+  main.append(card, after); KEY = card.key;
+  main.append(h("section", { class: "panel", style: "margin-top:22px" }, h("h2", null, "How this works"),
+    h("div", { class: "anatomy" },
+      h("div", { class: "small" }, h("b", null, "1. Take the check"), "14 questions, no feedback until the end. It finds your weak domains."),
+      h("div", { class: "small" }, h("b", null, "2. Set your exam date"), "You get a plan for each day. If the date is too soon, it tells you."),
+      h("div", { class: "small" }, h("b", null, "3. Do a sprint a day"), "25 minutes of cards and questions. What you miss comes back until you know it.")),
+    h("p", { class: "small", style: "margin:16px 0 0" }, h("b", null, "Is it for you? "), "It assumes the basics: prompts, tool calls, agents, retrieval. If those are new to you, start with ", ext(DOCS.courses, "Anthropic's free courses"), " and keep the ", ext(DOCS.glossary, "glossary"), " at hand. Anthropic only lets people at ", ext(DOCS.who, "Claude Partner Network companies"), " sit the exam. Anyone can study here."),
+    h("p", { class: "small", style: "margin:8px 0 0" }, "Your answers stay on this device. No account needed. Prefer a coach who asks and explains in your language? ", ext(DOCS.claude, "Study with Claude"), ".")));
+  main.append(PlanPanel());
+  main.append(h("p", { class: "small muted", style: "margin-top:18px" }, "Studied here before on another device? ", backupControl(true)));
+  main.append(h("p", { class: "small muted" }, "Unofficial and independent from Anthropic. Every question is original; none comes from the real exam."));
+}
+
 /* ---------- TODAY ---------- */
 function Today(main) {
   const ds = domStats(), rd = readiness(ds), seenQ = Object.keys(S.q).length, st = streak();
   const dc = dueCards().length, dq = dueQs().length;
+  if (isNew()) { Welcome(main); return; }
   const exam = S.settings.examDate ? Math.ceil((new Date(S.settings.examDate + "T09:00").getTime() - Date.now()) / DAY) : null;
-  main.append(h("h1", null, greeting()), h("p", { class: "lede" }, seenQ ? "Your plan for today is one 25-minute sprint. It mixes the cards that are due with the questions you're weakest on." : "Start with a sprint. It interleaves decision-rule cards and scenario questions across all seven domains, so you'll get a baseline for each one."));
+  main.append(h("h1", null, greeting()), h("p", { class: "lede" }, "Short on time? One 25-minute sprint is enough for today. It mixes the cards that are due with the questions you're weakest on."));
   const ring = h("div", { class: "ring" });
   const sv = s("svg", { viewBox: "0 0 120 120" });
   sv.append(s("circle", { cx: 60, cy: 60, r: 52, fill: "none", stroke: "var(--surface-2)", "stroke-width": 10 }));
@@ -840,8 +936,8 @@ function Today(main) {
   const scaled = Math.round(100 + 900 * rd);
   main.append(h("section", { class: "panel hero" }, ring,
     h("div", null,
-      h("h2", null, rd >= 0.72 ? "On track for the 720 cut." : seenQ ? "Building toward the 720 cut." : "No baseline yet."),
-      h("div", { class: "small muted" }, "Readiness = blueprint weight × current accuracy × coverage, per domain. Rough estimate on the 100–1,000 scale: ", h("b", { class: "mono" }, seenQ ? scaled : "—"), "."),
+      h("h2", null, rd >= 0.72 ? "On track to pass." : seenQ ? "Building toward the 720 pass mark." : "Nothing measured yet."),
+      h("div", { class: "small muted" }, "Readiness goes from 0 to 100. It rises as you try more questions and get them right, and the domains that weigh more on the exam count more. ", seenQ >= Q.length / 2 ? ["On the exam's 100–1,000 scale that is very roughly ", h("b", { class: "mono" }, scaled), "."] : "It starts low for everyone."),
       h("div", { class: "stats" },
         stat(dc, "cards due"), stat(dq, "questions due"), stat(st + (st === 1 ? " day" : " days"), "streak"),
         stat(exam == null ? "—" : exam >= 0 ? exam + " d" : "done", "to exam"))),
@@ -850,7 +946,7 @@ function Today(main) {
   main.append(PlanPanel());
 
   const g = h("div", { class: "grid g2", style: "margin-top:16px" });
-  const bars = h("section", { class: "panel" }, h("h3", null, "Domains · guide v1.1 weights"));
+  const bars = h("section", { class: "panel" }, h("h3", null, "The seven domains and their exam weight"));
   for (const d of ds) bars.append(h("div", { class: "dbar" }, h("span", { class: "dnum", style: `color:${dcolor(d.id)}` }, d.id),
     h("div", null, h("div", { class: "dname" }, d.name, h("span", null, `${d.w}% · ${d.seen}/${d.total} seen`)),
       h("div", { class: "track" }, h("i", { class: "cov", style: `width:${d.cov * 100}%;background:${dcolor(d.id)}` }), h("i", { style: `width:${(d.raw || 0) * d.cov * 100}%;background:${dcolor(d.id)}` }))),
@@ -864,7 +960,7 @@ function Today(main) {
     h("button", { class: "btn", type: "button", onclick: () => go("drill", { objective: o.id }) }, "Drill")));
   g.append(weak);
 
-  const cal = h("section", { class: "panel" }, h("h3", null, "Confidence calibration"));
+  const cal = h("section", { class: "panel" }, h("h3", null, "Is your confidence right?"));
   const exp = { guess: 0.35, unsure: 0.65, sure: 0.9 };
   for (const k of ["guess", "unsure", "sure"]) {
     const [n, ok] = S.cal[k], acc = n ? ok / n : null;
@@ -892,8 +988,8 @@ function Today(main) {
 
   const mk = h("section", { class: "panel" }, h("h3", null, "Mock exams"));
   if (!S.mocks.length) mk.append(h("p", { class: "small muted" }, "No mocks yet. Take one once every domain has some coverage."), h("button", { class: "btn", type: "button", onclick: () => go("mock") }, "Set up a mock"));
-  for (const m of S.mocks.slice(-5).reverse()) mk.append(h("div", { class: "lrow" }, h("div", { class: "t" }, h("b", null, `${pct(m.pct)} · ~${m.scaled}`), h("div", { class: "small muted" }, `${new Date(m.at).toLocaleDateString()} · ${m.n} items · ${m.mins} min · ${m.guide === "nov" ? "Nov" : "Dec 7"} weights`)),
-    h("span", { class: "chip", style: `color:${m.scaled >= 720 ? "var(--good)" : "var(--bad)"}` }, m.scaled >= 720 ? "pass" : "below cut")));
+  for (const m of S.mocks.slice(-5).reverse()) mk.append(h("div", { class: "lrow" }, h("div", { class: "t" }, h("b", null, `${pct(m.pct)} · ~${m.scaled}`), h("div", { class: "small muted" }, `${new Date(m.at).toLocaleDateString()} · ${m.n} questions · ${m.mins} min`)),
+    h("span", { class: "chip", style: `color:${m.scaled >= 720 ? "var(--good)" : "var(--bad)"}` }, m.scaled >= 720 ? "pass" : "below 720")));
   g.append(mk);
 
   const set = h("section", { class: "panel" }, h("h3", null, "Settings"));
@@ -909,7 +1005,7 @@ function stat(v, l) { return h("div", null, h("div", { class: "bigstat" }, v), h
 function greeting() { const hr = new Date().getHours(); return hr < 12 ? "Good morning." : hr < 19 ? "Good afternoon." : "Good evening."; }
 function calInsight() {
   const [sn, so] = S.cal.sure, [gn, go_] = S.cal.guess, [un, uo] = S.cal.unsure;
-  if (sn + gn + un < 8) return "Rate your confidence before each check. After a few dozen answers this shows whether your gut is trustworthy — on exam day that tells you which flagged items deserve your remaining minutes.";
+  if (sn + gn + un < 8) return "Say how sure you are before you check each answer. After a few dozen answers this shows whether your gut is trustworthy — on exam day that tells you which flagged items deserve your remaining minutes.";
   if (sn >= 5 && so / sn < 0.8) return `Overconfident: only ${pct(so / sn)} of your "Sure" answers are right. Traps target certainty — re-read the constraint before committing.`;
   if (gn >= 5 && go_ / gn > 0.6) return `Underconfident: your guesses are right ${pct(go_ / gn)} of the time. Trust your first read more and save time for long scenarios.`;
   return "Well calibrated so far. Keep rating honestly — calibration drifts as questions get harder.";
@@ -936,6 +1032,7 @@ function mergeState(a, b) {
   for (const k of Object.keys(b.cal || {})) out.cal[k] = [0, 1].map(i => Math.max((out.cal[k] || [0, 0])[i], b.cal[k][i]));
   for (const t of Object.keys(b.traps || {})) out.traps[t] = Math.max(out.traps[t] || 0, b.traps[t]);
   for (const d of Object.keys(b.days || {})) out.days[d] = Math.max(out.days[d] || 0, b.days[d]);
+  out.read = Object.assign({}, b.read, out.read);
   for (const d of Object.keys(b.log || {})) { out.log[d] = out.log[d] || {}; for (const c of Object.keys(b.log[d])) out.log[d][c] = Math.max(out.log[d][c] || 0, b.log[d][c]); }
   const seen = new Set(out.mocks.map(m => m.at));
   out.mocks = [...out.mocks, ...(b.mocks || []).filter(m => !seen.has(m.at))].sort((x, y) => x.at - y.at).slice(-40);
@@ -944,7 +1041,7 @@ function mergeState(a, b) {
   out.importedN = Math.max(a.importedN || 0, b.importedN || 0);
   return out;
 }
-function backupControl() {
+function backupControl(importOnly) {
   const msg = h("span", { class: "small muted" });
   const exp = h("button", { class: "btn", type: "button", onclick: async () => {
     const name = `ccarp-progress-${dayKey()}.json`;
@@ -975,7 +1072,7 @@ function backupControl() {
     } catch (err) { msg.textContent = "Couldn't read that file: " + err.message; }
   } });
   const imp = h("button", { class: "btn", type: "button", onclick: () => input.click() }, "Import");
-  return h("span", { class: "row", style: "gap:8px" }, exp, imp, input, msg);
+  return h("span", { class: "row", style: "gap:8px" }, importOnly ? null : exp, imp, input, msg);
 }
 function resetControl() {
   const wrap = h("span", { class: "confirm" });
@@ -1042,11 +1139,11 @@ function FlashCard(c, o = {}) {
   let flipped = false;
   const r = S.c[c.id];
   const wrap = h("div");
-  const backEl = h("div", { class: "back", hidden: true }, c.back);
-  const exEl = c.example ? h("div", { class: "ex", hidden: true }, "e.g. " + c.example) : null;
+  const backEl = h("div", { class: "back", hidden: true }, rich(c.back));
+  const exEl = c.example ? h("div", { class: "ex", hidden: true }, "e.g. ", rich(c.example)) : null;
   const card = h("div", { class: "flash", role: "button", tabindex: "0", "aria-label": "Flip card", onclick: () => flip() },
     h("div", { class: "row" }, domChip(c.domain, c.objective), h("span", { class: "kind" }, c.kind), o.isNew || !r ? h("span", { class: "chip", style: "color:var(--accent)" }, "new") : null),
-    h("div", { class: "front" }, c.front), backEl, exEl,
+    h("div", { class: "front" }, rich(c.front)), backEl, exEl,
     h("div", { class: "small muted", "data-hint": "1" }, "Say the answer out loud, then flip. ", h("span", { class: "kbd" }, "Space")));
   const rate = h("div", { class: "rate", hidden: true });
   [["again", "Again", 1, 1], ["hard", "Hard", 3, 2], ["good", "Good", 4, 3], ["easy", "Easy", 5, 4]].forEach(([cls, lab, q, key]) =>
@@ -1062,7 +1159,7 @@ function FlashCard(c, o = {}) {
 }
 let DECK = null;
 function Cards(main) {
-  main.append(h("h1", null, "Decision-rule cards"), h("p", { class: "lede" }, "Active recall on the rules the exam keeps testing. Rate honestly: Again brings it back in ten minutes, Easy pushes it out for days."));
+  main.append(h("h1", null, "Decision-rule cards"), h("p", { class: "lede" }, "The rules behind the questions. Try to say the answer before you flip the card, then rate yourself honestly: Again brings it back in ten minutes, Easy in a few days."));
   if (!CARDS.length) { main.append(h("div", { class: "panel empty" }, h("b", null, "No cards yet"), "Run python tools/build_studio.py after adding flashcards/cards.json.")); return; }
   const f = ctx.cards || { domain: 0 };
   const sel = h("select", { "aria-label": "Domain", onchange: e => { ctx.cards = { domain: +e.target.value }; DECK = null; render(); } }, h("option", { value: 0 }, "All domains"), META.domains.map(d => h("option", { value: d.id }, `D${d.id} · ${d.short}`)));
@@ -1093,7 +1190,7 @@ let DRILL = null;
 function Drill(main) {
   const f = Object.assign({ domain: 0, objective: "", mode: "smart" }, ctx.drill || {});
   if (f.objective) f.domain = +f.objective[1];
-  main.append(h("h1", null, "Scenario drill"), h("p", { class: "lede" }, "Exam-style items. Commit to a confidence level before you check: the debrief names the trap behind every wrong option."));
+  main.append(h("h1", null, "Scenario drill"), h("p", { class: "lede" }, "One question after another, on the topic you choose. Say how sure you are before you check: the answer names the trap behind every wrong option."));
   const dsel = h("select", { "aria-label": "Domain", onchange: e => { ctx.drill = { ...f, domain: +e.target.value, objective: "" }; DRILL = null; render(); } }, h("option", { value: 0 }, "All domains"), META.domains.map(d => h("option", { value: d.id }, `D${d.id} · ${d.short}`)));
   dsel.value = f.domain;
   const objs = Object.entries(META.objectives).filter(([id]) => !f.domain || +id[1] === f.domain);
@@ -1136,9 +1233,9 @@ function Mock(main) {
   let m = loadMock();
   if (m && m.finished) m = null;
   if (!m) {
-    main.append(h("h1", null, "Timed mock exam"), h("p", { class: "lede" }, "Items drawn in proportion to the blueprint weights, the same pace as the real exam (120 minutes for 70 items), and no feedback until you submit."));
+    main.append(h("h1", null, "Timed mock exam"), h("p", { class: "lede" }, "Questions drawn in proportion to the official domain weights, at the pace of the real exam (120 minutes for 70 questions), with no feedback until you finish."));
     if (MOCKRES) main.append(mockReport(MOCKRES));
-    const n = h("select", { "aria-label": "Length" }, [20, 40, 60].map(x => h("option", { value: x }, `${x} items · ${Math.round(x * 120 / 70)} min`)));
+    const n = h("select", { "aria-label": "Length" }, [20, 40, 60].map(x => h("option", { value: x }, `${x} questions · ${Math.round(x * 120 / 70)} min`)));
     n.value = 40;
     main.append(h("section", { class: "panel" }, h("h3", null, "New mock"), h("div", { class: "row" }, n,
       h("button", { class: "btn primary", type: "button", onclick: () => {
@@ -1148,7 +1245,7 @@ function Mock(main) {
         saveMock({ ids, picks: {}, flags: {}, i: 0, start: Date.now(), mins: Math.round(N * 120 / 70), guide: "dec7" });
         MOCKRES = null; render();
       } }, icon("mock"), "Start")),
-      h("p", { class: "small muted", style: "margin:12px 0 0" }, `The bank has ${Q.length} questions, so a 60-item mock reuses most of it. Treat scores as a pacing and stamina check, not a forecast.`)));
+      h("p", { class: "small muted", style: "margin:12px 0 0" }, `The bank has ${Q.length} questions, so a 60-question mock reuses most of it. Treat scores as a pacing and stamina check, not a forecast.`)));
     return;
   }
   const qs = m.ids.map(id => QBY[id]).filter(Boolean);
@@ -1156,23 +1253,29 @@ function Mock(main) {
   const timer = h("span", { class: "timer" });
   const endAt = m.start + m.mins * 60e3;
   const tick = () => { const left = endAt - Date.now(); timer.textContent = mmss(left); timer.classList.toggle("low", left < 5 * 60e3); if (left <= 0) finish(); };
-  const answered = Object.keys(m.picks).filter(id => (m.picks[id] || []).length === (QBY[id] || {}).select).length;
-  const submitWrap = h("span", { class: "confirm" });
-  const submit = h("button", { class: "btn ink", type: "button", onclick: () => {
-    if (answered < qs.length) submitWrap.replaceChildren(h("span", { class: "small" }, `${qs.length - answered} unanswered.`), h("button", { class: "btn primary", type: "button", onclick: finish }, "Submit anyway"), h("button", { class: "btn ghost", type: "button", onclick: () => submitWrap.replaceChildren(submit) }, "Keep going"));
-    else finish();
-  } }, "Submit");
-  submitWrap.append(submit);
-  main.append(h("div", { class: "topbar" }, h("h2", { style: "margin:0" }, m.diag ? "Diagnostic" : "Mock"), h("span", { class: "small muted" }, `${answered}/${qs.length} answered${m.diag ? " · no feedback until the end" : ""}`), h("span", { class: "spacer" }), timer, submitWrap));
+  const nAnswered = () => Object.keys(m.picks).filter(id => (m.picks[id] || []).length === (QBY[id] || {}).select).length;
+  const countText = () => `${nAnswered()}/${qs.length} answered${m.diag ? " · no feedback until the end" : ""}`;
+  const count = h("span", { class: "small muted", "aria-live": "polite" }, countText());
+  // same control twice: small at the top, and in place of "Next" on the last item
+  function finishControl(cls) {
+    const wrap = h("span", { class: "confirm", style: "flex-wrap:wrap" });
+    const btn = h("button", { class: cls, type: "button", onclick: () => {
+      const open = qs.length - nAnswered();
+      if (!open) { finish(); return; }
+      wrap.replaceChildren(h("span", { class: "small" }, `${open} unanswered.`), h("button", { class: "btn primary", type: "button", onclick: finish }, "Finish anyway"), h("button", { class: "btn ghost", type: "button", onclick: () => wrap.replaceChildren(btn) }, "Keep going"));
+    } }, "Finish and see results");
+    wrap.append(btn); return wrap;
+  }
+  main.append(h("div", { class: "topbar" }, h("h2", { style: "margin:0" }, m.diag ? "Diagnostic" : "Mock"), count, h("span", { class: "spacer" }), timer, m.i < qs.length - 1 ? finishControl("btn ghost") : null));
   tick(); TICK = setInterval(tick, 1000);
   const grid = h("div", { class: "navgrid", style: "margin-bottom:14px" });
   qs.forEach((x, i) => grid.append(h("button", { type: "button", class: [i === m.i ? "cur" : "", (m.picks[x.id] || []).length ? "ans" : "", m.flags[x.id] ? "flag" : ""].join(" "), "aria-label": `Item ${i + 1}`, onclick: () => { m.i = i; saveMock(m); render(); } }, i + 1)));
   main.append(grid);
-  const card = QuestionCard(q, { mock: true, picks: m.picks[q.id] || [], label: `item ${m.i + 1}`, onPick: p => { m.picks[q.id] = p; saveMock(m); grid.children[m.i].classList.toggle("ans", p.length > 0); } });
+  const card = QuestionCard(q, { mock: true, picks: m.picks[q.id] || [], label: `item ${m.i + 1}`, onPick: p => { m.picks[q.id] = p; saveMock(m); grid.children[m.i].classList.toggle("ans", p.length > 0); count.textContent = countText(); } });
   main.append(card);
   const flag = h("button", { class: "btn", type: "button", onclick: () => { m.flags[q.id] = !m.flags[q.id]; saveMock(m); render(); } }, m.flags[q.id] ? "Unflag" : "Flag for review", " ", h("kbd", null, "F"));
   const prev = h("button", { class: "btn", type: "button", disabled: m.i === 0, onclick: () => { m.i--; saveMock(m); render(); } }, "← Back");
-  const nxt = h("button", { class: "btn ink", type: "button", disabled: m.i === qs.length - 1, onclick: () => { m.i++; saveMock(m); render(); } }, "Next →");
+  const nxt = m.i === qs.length - 1 ? finishControl("btn primary") : h("button", { class: "btn ink", type: "button", onclick: () => { m.i++; saveMock(m); render(); window.scrollTo(0, 0); } }, "Next →");
   main.append(h("div", { class: "row", style: "margin-top:14px" }, flag, h("span", { class: "spacer" }), prev, nxt));
   KEY = e => {
     if (e.key === "ArrowRight" && m.i < qs.length - 1) { m.i++; saveMock(m); render(); }
@@ -1199,10 +1302,10 @@ function Mock(main) {
 function mockReport({ rec, items }) {
   const sec = h("section", { class: "panel", style: "margin-bottom:16px" });
   const pass = rec.scaled >= 720;
-  if (rec.diag) sec.append(h("h2", null, "Diagnostic result"), h("p", { class: "small muted", style: "margin:0 0 10px" }, "Two questions per domain is a coarse signal. Your plan and the feasibility check below now use it."));
+  if (rec.diag) sec.append(h("h2", null, "Diagnostic result"), h("p", { class: "small muted", style: "margin:0 0 10px" }, "This is your starting point, not a grade: most people miss many of these before studying. Two questions per domain only give a rough signal. Open the ones you missed below, then set your exam date to get a plan built from this result."));
   sec.append(h("div", { class: "row" }, h("div", null, h("div", { class: "score" }, pct(rec.pct)), h("div", { class: "statlabel" }, `${rec.ok}/${rec.n} correct · ${rec.mins} min`)),
-    h("span", { class: "spacer" }), h("div", { style: "text-align:right" }, h("div", { class: "bigstat", style: `color:${pass ? "var(--good)" : "var(--bad)"}` }, "~" + rec.scaled), h("div", { class: "statlabel" }, pass ? "above the 720 cut" : "below the 720 cut"))));
-  sec.append(h("p", { class: "small muted" }, "The scaled figure is a linear stand-in (100 + 900 × % correct). The real exam scales differently and includes 10 unscored items."));
+    h("span", { class: "spacer" }), rec.diag ? null : h("div", { style: "text-align:right" }, h("div", { class: "bigstat", style: `color:${pass ? "var(--good)" : "var(--bad)"}` }, "~" + rec.scaled), h("div", { class: "statlabel" }, pass ? "above the 720 pass mark" : "below the 720 pass mark"))));
+  if (!rec.diag) sec.append(h("p", { class: "small muted" }, "The scaled figure is a linear stand-in (100 + 900 × % correct). The real exam scales differently and includes 10 unscored items."));
   const bars = h("div", { style: "margin-top:8px" });
   for (const d of META.domains) { const v = rec.dom[d.id]; if (!v) continue; bars.append(h("div", { class: "dbar" }, h("span", { class: "dnum", style: `color:${dcolor(d.id)}` }, d.id), h("div", null, h("div", { class: "dname" }, d.name, h("span", null, `${v[1]}/${v[0]}`)), h("div", { class: "track" }, h("i", { style: `width:${v[1] / v[0] * 100}%;background:${dcolor(d.id)}` }))), h("span", { class: "pct" }, pct(v[1] / v[0])))); }
   sec.append(bars);
@@ -1241,7 +1344,7 @@ function Rules(main) {
       const byObj = {}; cs.forEach(c => (byObj[c.objective] = byObj[c.objective] || []).push(c));
       for (const [oid, arr] of Object.entries(byObj).sort()) {
         p.append(h("h3", { style: "margin-top:14px" }, `${oid} · ${objTitle(oid)}`));
-        arr.forEach(c => p.append(h("div", { class: "rule" }, h("span", { class: "kind" }, c.kind), h("div", null, h("div", { class: "f" }, c.front), h("div", { class: "b" }, c.back), c.example ? h("div", { class: "small muted", style: "margin-top:3px;font-style:italic" }, "e.g. " + c.example) : null))));
+        arr.forEach(c => p.append(h("div", { class: "rule" }, h("span", { class: "kind" }, c.kind), h("div", null, h("div", { class: "f" }, rich(c.front)), h("div", { class: "b" }, rich(c.back)), c.example ? h("div", { class: "small muted", style: "margin-top:3px;font-style:italic" }, "e.g. ", rich(c.example)) : null))));
       }
       list.append(p);
     }
@@ -1255,7 +1358,7 @@ function Rules(main) {
 function Explain(main) {
   const weak = weakestObjectives(1)[0];
   const st = ctx.explain || (ctx.explain = { obj: weak ? weak.id : Object.keys(META.objectives)[0], text: "", result: null, err: "" });
-  main.append(h("h1", null, "Explain it back"), h("p", { class: "lede" }, "The Feynman technique: if you can't explain the decision and its trade-off in plain words, you don't own it yet. Write it as if briefing a new architect on your team."));
+  main.append(h("h1", null, "Explain it back"), h("p", { class: "lede" }, "If you can't explain a decision and what it costs in plain words, you don't own it yet (this is called the Feynman technique). Pick an objective and write it as if briefing a new colleague."));
   const sel = h("select", { "aria-label": "Objective", style: "max-width:100%", onchange: e => { st.obj = e.target.value; st.result = null; st.err = ""; render(); } },
     META.domains.map(d => h("optgroup", { label: `D${d.id} · ${d.name}` }, Object.entries(META.objectives).filter(([id]) => +id[1] === d.id).map(([id, o]) => h("option", { value: id }, `${id} ${o.title}${S.feyn[id] ? `  (${S.feyn[id].score}/5)` : ""}`)))));
   sel.value = st.obj;
@@ -1273,7 +1376,7 @@ function Explain(main) {
   ta.addEventListener("input", upd);
   const out = h("div", { style: "margin-top:16px" });
   main.append(ta, h("div", { class: "row", style: "margin-top:10px" }, wc, h("span", { class: "spacer" }), AI ? [stop, grade] : null, self));
-  if (!AI) main.append(h("p", { class: "small muted" }, "Grading by Claude appears when this page runs inside Claude. Meanwhile, compare your text with the decision rules for this objective."));
+  if (!AI) main.append(h("p", { class: "small muted" }, ["Here you compare your text with the rules yourself. For Claude to grade it, ", ext(DOCS.claude, "study with Claude as your coach"), "."]));
   main.append(out);
   upd();
   if (st.err) out.append(h("p", { class: "note" }, st.err));
@@ -1321,7 +1424,7 @@ function selfCheck(obj) {
   const cs = CARDS.filter(c => c.objective === obj);
   const p = h("section", { class: "panel" }, h("h3", null, "Did your explanation cover these?"));
   if (!cs.length) p.append(h("p", { class: "small muted" }, "No rule cards for this objective yet — check the module README instead."));
-  cs.forEach(c => p.append(h("div", { class: "rule" }, h("span", { class: "kind" }, c.kind), h("div", null, h("div", { class: "f" }, c.front), h("div", { class: "b" }, c.back)))));
+  cs.forEach(c => p.append(h("div", { class: "rule" }, h("span", { class: "kind" }, c.kind), h("div", null, h("div", { class: "f" }, rich(c.front)), h("div", { class: "b" }, rich(c.back))))));
   const rate = h("div", { class: "row", style: "margin-top:12px" }, h("span", { class: "small muted" }, "Rate yourself:"));
   [0, 1, 2, 3, 4, 5].forEach(n => rate.append(h("button", { class: "btn", type: "button", onclick: () => { S.feyn[obj] = { score: n, at: Date.now(), self: true }; logDay("f"); bumpDay(); touch(); ctx.explain.result = null; render(); } }, n)));
   p.append(rate);
@@ -1357,6 +1460,7 @@ function applySeed() {
     if (prof.plan_mode === "keep_date" && S.settings.allIn === undefined) { S.settings.allIn = { since: prof.updated || dayKey(), from: +prof.hours_before || +prof.hours_per_day }; ch = true; }
   }
   if (prog && Array.isArray(prog.history) && importHistory(prog.history)) ch = true;
+  if (prof && prof.plan_mode === "triage" && S.settings.triage === undefined) { S.settings.triage = true; ch = true; }
   if (ch) save();
   return ch;
 }

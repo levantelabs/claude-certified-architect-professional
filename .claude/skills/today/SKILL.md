@@ -27,7 +27,7 @@ All your replies to the learner go in the `language` from `my/profile.json`. Exa
 3. **New questions** on the focus domains, using the `quiz` skill. Aim for today's `new_questions` count from the plan; stop earlier if the learner wants.
 4. **Flashcards.** Pick today's count from `flashcards/cards.json`, from the focus domains. Show the front, let the learner answer, then show the back. Keep a tally of the ones they missed and write it to `my/cards-missed.md`, so you can repeat them tomorrow. The Study Studio does proper spaced repetition if they prefer it.
 5. **Feynman.** For 2 objectives from the focus domains, ask the learner to explain the decision and its trade-off in their own words. Grade it 0–5 against `docs/exam-blueprint.md` and the cards for that objective. Then give what's missing and a tighter 3–4 sentence version.
-6. **Eve of the exam** (plan day kind `eve`): run a full mock instead. Use `python tools/quiz.py mock --guide <guide>` in their terminal, or the Study Studio Mock tab. Afterwards, review every miss with them.
+6. **Eve of the exam** (plan day kind `eve`): run a full mock instead. Use `python tools/quiz.py mock` in their terminal, or the Study Studio Mock tab. Afterwards, review every miss with them.
 7. **Exam day:** only a 10-minute recap of the Rules & traps (trap taxonomy in `docs/conventions.md` and the exam patterns in `docs/exam-blueprint.md`), plus exam technique from `docs/study-plan.md`. No new material.
 
 ## 3. Close

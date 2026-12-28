@@ -357,7 +357,7 @@
     "options": {
       "A": "Haiku 5.5 with effort low and streaming: it meets the quality threshold and the SLA, the binding constraint here.",
       "B": "Opus 5.6 with effort medium, because its higher suggestion quality will pay off in end-customer satisfaction.",
-      "C": "Sonnet 5.6 with effort low, as a balance between quality and latency even though it slightly exceeds the p95 target.",
+      "C": "Sonnet 5.6 with effort low, to balance quality and latency while running slightly above the p95 target.",
       "D": "Opus 5.6 with fast mode, to cut latency while keeping the best quality measured in the suggestion eval."
     },
     "answer": [
@@ -444,8 +444,8 @@
     "rationale": "The binding constraint is EU processing through the regional endpoint that has already been assessed. Claude on Google Cloud (Anthropic managed) is a different platform, operated by Anthropic, that creates a new organization and whose location is global: it does not inherit Vertex AI's endpoint or guarantees. What preserves the constraint is a self-run runtime on Vertex, accepting the work of operating it and the features Vertex does not yet offer. ⚠️ Verify in the docs the current location options.",
     "distractors": {
       "A": "It confuses Vertex AI (Google managed) with the Anthropic-managed platform; the location and the guarantees change.",
-      "B": "Managed Agents is not available on Vertex AI, and with a self-hosted sandbox the loop and tool results still pass through Anthropic.",
-      "C": "Managed Agents is not available on Vertex AI according to the availability table; a beta header does not enable it."
+      "B": "Managed Agents is not offered on Vertex AI, and with a self-hosted sandbox the loop and tool results still pass through Anthropic.",
+      "C": "Managed Agents is not offered on Vertex AI (Google managed), and a beta header does not enable it."
     },
     "traps": {
       "A": "violates-hard-constraint",

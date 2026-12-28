@@ -12,12 +12,12 @@ If `my/profile.json` exists, read it and show the current settings in one line. 
 
 ## 2. Ask three questions (one AskUserQuestion call)
 1. **Study language**: the language you will coach and explain in. Options: English, Español, Other. Add one line: the exam is in English, so the materials and exam terms stay in English, and you explain in their language.
-2. **Exam date**: options for the next two Saturdays, plus Other (they type a date). Convert what they type to `YYYY-MM-DD` and confirm it if it's ambiguous. They may not have booked yet. That's fine: treat it as a target date.
+2. **Exam date**: options for the next two Saturdays, plus Other (they type a date). Convert what they type to `YYYY-MM-DD` and confirm it if it's ambiguous. They may not have booked yet. That's fine: treat it as a target date. If they haven't booked, tell them once that Anthropic only lets people at Claude Partner Network companies register, with a work email, and give the link: https://anthropic-partners.skilljar.com/page/certification-eligibility. Not eligible? The plan still works as a study plan.
 3. **Hours per day**: 1 h / 2 h / 3 h / 4 h+.
 
 Write `my/profile.json`:
 ```json
-{"language": "es", "exam_date": "2026-12-05", "hours_per_day": 2, "created": "<today>"}
+{"language": "es", "exam_date": "2027-03-06", "hours_per_day": 2, "created": "<today>"}
 ```
 
 ## 3. Diagnostic test (baseline)
@@ -35,11 +35,11 @@ Run `python tools/make_plan.py --exam <date> --hours <h> --json` and read `feasi
 - **feasible**: say so in one line, with required vs available hours, and continue.
 - **tight**: say it is doable with no slack. Suggest adding 30 minutes on 1–2 days, or accepting the triage on the lightest domains.
 - **not_feasible**: be direct, right after the diagnostic result. Say it plainly in their language, for example: "You're not ready for <date> yet (baseline X%), and at H h a day you won't get there in time: you need about R h and have A h." `feasibility.readiness` (ready / gaps / not_ready) tells you how hard to put the first half. Then offer the choice in one AskUserQuestion:
-  1. **Move the exam (recommended)** to `options.move_exam.earliest_date` or later. If the move crosses 2026-12-07, the Dec 7 guide applies there (70 items, and D3 weighs 21% instead of 19%). Mention it in one line. Tell them to check the rescheduling rules in Partner Academy → Certifications. Don't state a policy you haven't seen. Context they should weigh: a failed attempt means waiting 14 days to retake, plus a new fee.
+  1. **Move the exam (recommended)** to `options.move_exam.earliest_date` or later. Tell them to check the rescheduling rules in Partner Academy → Certifications. Don't state a policy you haven't seen. Context they should weigh: a failed attempt means waiting 14 days to retake, plus a new fee.
   2. **Keep the date and go all in**: about `options.more_hours.hours_per_day` h a day, every day until the exam. When `options.more_hours.effort` is `very_high`, say so in those words. This is a legitimate choice: respect it, don't argue. Tell them the plan re-checks the pace every day and they can still switch to option 1 at any point.
-  3. **Keep the date and triage**: same hours, covering the domains as in `options.triage.covers`, highest weight and largest gap first. Be clear that the uncovered part is a risk on exam day.
+  3. **Keep the date and triage**: same hours and a shorter plan, built with `make_plan.py --triage`. `short_plan_covers` in its output says how much of each domain fits. Be clear that the uncovered part is a risk on exam day.
   - If `feasibility.warning` is present (low baseline with under a week left), recommend option 1 explicitly and say why in one sentence. Option 2 stays available.
-  - For option 2, write `"plan_mode": "keep_date"`, `"hours_before": <their original hours>`, and the new `hours_per_day` to the profile. For option 3, write `"plan_mode": "triage"`. The SessionStart brief then runs a daily pace check (on_track / slipping / behind) and offers the decision again when they fall behind, or when a checkpoint mock scores under 65%.
+  - For option 2, write `"plan_mode": "keep_date"`, `"hours_before": <their original hours>`, and the new `hours_per_day` to the profile. For option 3, write `"plan_mode": "triage"` and add `--triage` every time you run `make_plan.py`. The SessionStart brief then runs a daily pace check (on_track / slipping / behind) and offers the decision again when they fall behind, or when a checkpoint mock scores under 65%.
 - Update `my/profile.json` with any new date or hours they choose, then rerun `make_plan.py` with those values.
 
 ## 5. Write the plan
@@ -61,7 +61,7 @@ The Studio is the main place to study: a friendly page with today's plan, spaced
 
 Other ways to study, in one line each:
 - **Here, with you**: "quiz me on today's focus", "explain D3.8 in <language>", "review my mistakes". Everything goes through `quiz.py record`, so the Studio sees it after the next `build_studio.py`.
-- **CLI**: `python tools/quiz.py practice --tutor`, `review`, `mock --guide <nov|dec7>`, `stats`.
+- **CLI**: `python tools/quiz.py practice --tutor`, `review`, `mock`, `stats`. `--tutor` needs the lab installation and an API key.
 - Re-run `/study-setup` whenever the date or pace changes, or to retake the diagnostic after a few days. It recalibrates the plan.
 
 Finish with today's tasks as a short checklist in the study language.
