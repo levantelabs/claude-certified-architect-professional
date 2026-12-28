@@ -309,4 +309,4 @@ rollback for as long as it exists.
 - Reduce latency — https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-latency.md
 - OpenTelemetry (API and SDK traces) — https://platform.claude.com/docs/en/manage-claude/opentelemetry.md
 - Usage & Cost Analytics API — https://platform.claude.com/docs/en/manage-claude/usage-cost-analytics-api.md
-- Skilljar (*Claude Architect* path): evaluation/prompt-eval courses and Claude API courses — look for the "evals" and "prompt caching" modules in Anthropic Academy.
+- Claude Academy (free): [Introduction to evals](https://academy.claude.com/courses/introduction-to-evals).

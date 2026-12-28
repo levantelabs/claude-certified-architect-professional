@@ -213,4 +213,4 @@ The three artifacts in [`artifacts/`](artifacts/) belong to this case:
 - Usage & cost API: https://platform.claude.com/docs/en/manage-claude/usage-cost-api
 - Reduce latency: https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-latency
 - Errors (429/529, refusals): https://platform.claude.com/docs/en/api/errors
-- Skilljar (Anthropic Academy), *Claude Architect* path: modules on deployment and operations — ⚠️ verify the exact current names.
+- Claude Academy (free): [Deploying Claude Enterprise with confidence](https://academy.claude.com/courses/deploying-claude-enterprise-with-confidence) (lessons 1–3, 13–14).

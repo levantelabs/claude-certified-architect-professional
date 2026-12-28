@@ -237,4 +237,4 @@ cache_control: none
 - Structured outputs: https://platform.claude.com/docs/en/build-with-claude/structured-outputs
 - Agent Skills: https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview
 - Prompt engineering overview: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/overview
-- Skilljar (Anthropic Academy, *Claude Architect* path): *Building with the Claude API* (prompting, caching, and tool use sections); *Introduction to Agent Skills* (verify the exact course name in the path).
+- Claude Academy (free): [Give Claude the right context](https://academy.claude.com/courses/give-claude-the-right-context), [Introduction to agent skills](https://academy.claude.com/courses/introduction-to-agent-skills).

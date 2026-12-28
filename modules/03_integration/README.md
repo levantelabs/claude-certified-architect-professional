@@ -282,4 +282,4 @@ Key excerpt from the trace:
 - MCP — Authorization: https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization
 - Anthropic Engineering — Contextual Retrieval: https://www.anthropic.com/engineering/contextual-retrieval
 - Anthropic Engineering — Advanced tool use / Effective context engineering: https://www.anthropic.com/engineering/advanced-tool-use · https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents
-- Skilljar (*Claude Architect* path): the *Building with the Claude API* courses (tool use, RAG) and *Introduction to Model Context Protocol* / *MCP: Advanced Topics* — ⚠️ Verify in the docs (Partner Academy) the exact current course names.
+- Claude Academy (free): [Tool use with the Messages API](https://academy.claude.com/courses/tool-use-with-the-messages-api), [Introduction to Model Context Protocol](https://academy.claude.com/courses/introduction-to-model-context-protocol).

@@ -6,6 +6,12 @@
       "runtimeExecutable": "python",
       "runtimeArgs": ["tools/studio.py", "--no-open"],
       "port": 8765
+    },
+    {
+      "name": "studio-python3",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["tools/studio.py", "--no-open"],
+      "port": 8765
     }
   ]
 }

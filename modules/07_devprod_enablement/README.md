@@ -209,4 +209,4 @@ This module's lab has you write the *checker* that detects these findings automa
 - Subagents: https://code.claude.com/docs/en/sub-agents
 - Headless / `claude -p`: https://code.claude.com/docs/en/headless · CLI: https://code.claude.com/docs/en/cli-reference
 - Agent SDK (Python): https://code.claude.com/docs/en/agent-sdk/python
-- Skilljar (Anthropic Academy, *Claude Architect* path): *Claude Code in Action*; *Introduction to Agent Skills* (verify the exact names in the path).
+- Claude Academy (free): [Claude Code 101](https://academy.claude.com/courses/claude-code-101), [Claude Code in action](https://academy.claude.com/courses/claude-code-in-action), [Introduction to agent skills](https://academy.claude.com/courses/introduction-to-agent-skills).

@@ -127,7 +127,7 @@ MY_ADR = set()  # TODO: e.g., {"ignored_constraint", ...}
 # %%
 # --- SOLUTION ---
 KEY_ADR = {
-    "ignored_constraint",        # N3: custody in the AWS account + audited Bedrock; Managed Agents is not on Bedrock
+    "ignored_constraint",        # N3: custody in the AWS account + audited Bedrock; the ADR picks the Claude API, a new provider to audit
     "model_overpromise",         # "Claude makes no extraction errors with structured outputs"; "99% guaranteed"
     "no_alternatives",           # no comparison with a self-hosted Agent SDK on ECS (N8) or a custom workflow on Bedrock
     "no_residual_risk",

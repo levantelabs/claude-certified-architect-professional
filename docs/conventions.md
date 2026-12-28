@@ -19,7 +19,7 @@ artifacts/     # (optional) sample logs, configs, ADRs, traces that the lab or t
 3. **Key concepts** — one `###` section per objective with: the core idea, a *decision table* (situation → option → why), and typical exam traps ("common distractors").
 4. **Case study** — a company scenario with an artifact (config, log, diagram in text/mermaid) and the reasoned resolution.
 5. **Self-assessment** — 5 open questions of the "explain why…" type.
-6. **Resources** — official docs (docs.claude.com / platform.claude.com / code.claude.com / modelcontextprotocol.io) and relevant Skilljar courses from the *Claude Architect* path.
+6. **Resources** — official docs (docs.claude.com / platform.claude.com / code.claude.com / modelcontextprotocol.io) and relevant free courses from [Claude Academy](https://academy.claude.com/courses).
 
 ### `lab.py` conventions
 - First markdown cell: lab objective, estimated cost (order of magnitude), and the blueprint objectives it practices.
@@ -66,7 +66,7 @@ A JSON list of objects:
 
 Quality rules (same as the real exam):
 - **Original.** Never copy questions from the exam, the official guide, or third-party banks.
-- Scenario with explicit constraints; all 4 options plausible and of similar length; the correct one must **not** always be the longest.
+- Scenario with explicit constraints; all 4 options plausible and of similar length; length must give nothing away. `validate` ranks the options of each single-answer question by length and fails if the correct one lands in any position less than 12% or more than 40% of the time.
 - `select` > 1 for multiple-response items (then 5 options and `answer` with `select` letters).
 - `difficulty`: 1 = recall/apply, 2 = analyze, 3 = evaluate among options that are all defensible.
 - Distribute the correct letter (A/B/C/D) evenly.

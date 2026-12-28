@@ -45,6 +45,8 @@ SURFACES = {
     "claude_platform_aws": {"operated_by": "anthropic", "cloud": "aws",
                           "features": {"managed_agents", "batches", "files_api", "skills_api", "code_execution",
                                        "inference_geo", "mcp_connector", "structured_outputs"}},
+    # Managed Agents on Bedrock is a beta operated by AWS. This lab leaves it out: Scenario A asks for what
+    # the existing attestations already cover. Add "managed_agents" here to see how the result changes.
     "bedrock":           {"operated_by": "aws", "cloud": "aws",
                           "features": {"structured_outputs"}},
     "gcloud_anthropic":  {"operated_by": "anthropic", "cloud": "gcp",
