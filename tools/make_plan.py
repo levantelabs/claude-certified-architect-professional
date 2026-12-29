@@ -54,7 +54,7 @@ COURSES = {
 }
 LESSON_MIN, CARD_MIN, QUESTION_MIN = 45, 0.5, 2.5
 EVE_MIN, DAILY_OVERHEAD_MIN, CHECKPOINT_MIN = 165, 30, 40
-FEYNMAN_MIN, SHORT_DAILY_MIN = 16, 20  # a short (triage) plan keeps 20 min a day for reviews and drops the rest
+FEYNMAN_MIN, SHORT_DAILY_MIN = 16, 15  # a short (triage) plan keeps 15 min a day for reviews, so a lesson still fits in 1 h
 
 def load() -> tuple[list[dict], list[dict], set[str], dict]:
     qs = [q for f in sorted((ROOT / "question_bank").glob("d*.json")) for q in json.loads(f.read_text(encoding="utf-8"))]
@@ -124,7 +124,7 @@ def build(exam: date, hours: float | None = None, today: date | None = None, sho
     checkpoint = learn_days // 2 if left >= 5 else -1
     study = {d: (lesson[d] + rem_c[d] * CARD_MIN + rem_q[d] * QUESTION_MIN) * (1.6 - lv[d]["level"]) for d in w}
     per_domain = {d: round(study[d] + (COURSES[d][1] if d in weak else 0)) for d in w}
-    required = sum(per_domain.values()) + (EVE_MIN if eve >= 0 else 60) + DAILY_OVERHEAD_MIN * learn_days \
+    required = sum(per_domain.values()) + (EVE_MIN if eve >= 0 else 60) + (DAILY_OVERHEAD_MIN + FEYNMAN_MIN) * learn_days \
         + (CHECKPOINT_MIN if checkpoint >= 0 else 0)
     feas = {"required_minutes": required, "per_domain_minutes": per_domain}
     baseline = None
@@ -133,7 +133,9 @@ def build(exam: date, hours: float | None = None, today: date | None = None, sho
         feas["baseline_weighted_level"] = baseline
         # how ready the learner is today, independent of the time left
         feas["readiness"] = "ready" if baseline >= 0.75 else "gaps" if baseline >= 0.55 else "not_ready"
-    covers = triage(w, lv, study, hours * 60 * (learn_days if eve >= 0 else max(1, left)) - SHORT_DAILY_MIN * learn_days) if hours else []
+    # the short plan never counts on less time than the material takes, even in a strong domain
+    full = {d: max(study[d], lesson[d] + rem_c[d] * CARD_MIN + rem_q[d] * QUESTION_MIN) for d in w}
+    covers = triage(w, lv, full, hours * 60 * (learn_days if eve >= 0 else max(1, left)) - SHORT_DAILY_MIN * learn_days) if hours else []
     if hours:
         available = round(hours * 60 * max(1, left))
         ratio = required / available
@@ -159,14 +161,19 @@ def build(exam: date, hours: float | None = None, today: date | None = None, sho
     cover = {x["domain"]: x["coverage"] for x in covers} if short else {d: 1.0 for d in w}
     if short:
         checkpoint = -1
-        rem_q = {d: round(rem_q[d] * cover[d]) for d in w}
-        rem_c = {d: round(rem_c[d] * cover[d]) for d in w}
+        rem_q = {d: int(rem_q[d] * cover[d]) for d in w}
+        rem_c = {d: int(rem_c[d] * cover[d]) for d in w}
     eve_items, eve_min = (60, EVE_MIN) if not short or hours >= 2.5 else (40, 110) if hours >= 2 else (20, 55)
     eve_items = min(eve_items, len(qs))
     lessons = [d for d in sorted(w, key=lambda d: -w[d]) if lesson[d] and cover[d] >= (0.6 if short else 0)]
     courses = [] if short else [[d, COURSES[d][1]] for d in sorted(weak, key=lambda d: -w[d])]
-    course_share = sum(m for _, m in courses) / learn_days
     q_left, c_left = sum(rem_q.values()), sum(rem_c.values())
+    if short:
+        # lessons go in whole, heaviest domain first, while they fit next to the questions and cards
+        day_room = max(0, hours * 60 - SHORT_DAILY_MIN)
+        per_day = int(day_room // LESSON_MIN)
+        spare = day_room * learn_days - q_left * QUESTION_MIN - c_left * CARD_MIN
+        lessons = lessons[: max(0, min(per_day * learn_days, int(spare // LESSON_MIN)))]
     days = []
     for i in range(left + 1):
         d = today + timedelta(days=i)
@@ -181,7 +188,11 @@ def build(exam: date, hours: float | None = None, today: date | None = None, sho
                               "Clear everything due", "Re-read the decision tables of your weakest lesson"])
         else:
             days_rem = learn_days - min(i, learn_days - 1)
-            nq, nc = math.ceil(q_left / days_rem), math.ceil(c_left / days_rem)
+            n_read = math.ceil(len(lessons) / days_rem)
+            if short:
+                nq, nc = fit_day(q_left, c_left, len(lessons), n_read, days_rem, day_room)
+            else:
+                nq, nc = math.ceil(q_left / days_rem), math.ceil(c_left / days_rem)
             q_left, c_left = q_left - nq, c_left - nc
             need = sorted(((w[k] * (rem_q[k] + rem_c[k] / 2) / (1 + total_q[k]) * (1.6 - lv[k]["level"]), k)
                            for k in w if rem_q[k] + rem_c[k] > 0), reverse=True)
@@ -191,26 +202,26 @@ def build(exam: date, hours: float | None = None, today: date | None = None, sho
                 a = min(rem_q[k], tq); rem_q[k] -= a; tq -= a
                 b = min(rem_c[k], tc); rem_c[k] -= b; tc -= b
             order = list(dict.fromkeys([k for _, k in need] + lessons))
-            read = [k for k in order if k in lessons][: math.ceil(len(lessons) / days_rem)]
+            read = [k for k in order if k in lessons][:n_read]
             lessons = [k for k in lessons if k not in read]
             mock = 20 if i == checkpoint else 0
             minutes = (nc * CARD_MIN + nq * QUESTION_MIN + len(read) * LESSON_MIN + (CHECKPOINT_MIN if mock else 0)
                        + (SHORT_DAILY_MIN if short else FEYNMAN_MIN + DAILY_OVERHEAD_MIN))
             tasks = [f"Read lesson {k}, {NAMES[k]} (modules/{MODULES[k]}/README.md, {LESSON_MIN} min)" for k in read]
-            if courses:
+            # fill the day with course sessions of 10 min or more; what is left of a course can be shorter
+            room = hours * 60 - minutes if hours else math.ceil(sum(m for _, m in courses) / days_rem / 15) * 15
+            while courses:
                 k, m = courses[0]
-                room = hours * 60 - minutes if hours else course_share
-                if i == learn_days - 1:
-                    room = max(room, course_share)
-                take = min(m, int(room // 15) * 15)
-                if take >= 15:
-                    whole = COURSES[k][1]
-                    tasks.append(f"Free Anthropic course for D{k} (it tested weak): {' + '.join(COURSES[k][0])}, "
-                                 + (f"{take} of about {whole} min" if take < whole else f"about {whole} min"))
-                    minutes += take
-                    courses[0][1] -= take
-                    if courses[0][1] <= 0:
-                        courses.pop(0)
+                take = m if m <= room else int(room // 5) * 5
+                if take < min(m, 10):
+                    break
+                whole = COURSES[k][1]
+                tasks.append(f"Free Anthropic course for D{k} (it tested weak): {' + '.join(COURSES[k][0])}, "
+                             + (f"about {whole} min" if take == whole else f"{'last ' if take == m else ''}{take} of about {whole} min"))
+                minutes, room = minutes + take, room - take
+                courses[0][1] -= take
+                if not courses[0][1]:
+                    courses.pop(0)
             tasks += [t for t, on in ((f"Learn {nc} new flashcards", nc), (f"Answer {nq} new scenario questions", nq),
                                       ("Clear everything due (cards + questions)", True),
                                       ("Explain 2 objectives from the focus domains in your own words", not short)) if on]
@@ -231,6 +242,20 @@ def build(exam: date, hours: float | None = None, today: date | None = None, sho
     return plan
 
 
+def fit_day(q_left: int, c_left: int, lessons: int, n_read: int, days_rem: int, room: float) -> tuple[int, int]:
+    """Short plan: today's new questions and cards. Lessons come first; the rest is spread without going over `room`."""
+    rest = q_left * QUESTION_MIN + c_left * CARD_MIN
+    if not rest:
+        return 0, 0
+    read = n_read * LESSON_MIN
+    level = (rest + lessons * LESSON_MIN) / days_rem - read  # brings today up to the average of the days left
+    target = min(room - read, rest, math.ceil(max(rest / days_rem, level)))
+    nc = min(c_left, int(c_left * target / rest))
+    nq = min(q_left, int((target - nc * CARD_MIN) // QUESTION_MIN))
+    nc += min(c_left - nc, int((target - nq * QUESTION_MIN - nc * CARD_MIN) // CARD_MIN))
+    return nq, nc
+
+
 def triage(w: dict, lv: dict, per_domain: dict, budget: float) -> list[dict]:
     """Split the time budget in proportion to exam value (weight × gap), capped at what each domain needs."""
     value = {d: w[d] * (1.1 - lv[d]["level"]) for d in w}
@@ -246,7 +271,7 @@ def triage(w: dict, lv: dict, per_domain: dict, budget: float) -> list[dict]:
             else:
                 alloc[d] += give
         left = spill
-    return sorted(({"domain": d, "weight": w[d], "coverage": round(alloc[d] / per_domain[d], 2) if per_domain[d] else 1.0}
+    return sorted(({"domain": d, "weight": w[d], "coverage": math.floor(alloc[d] / per_domain[d] * 100) / 100 if per_domain[d] else 1.0}
                    for d in w), key=lambda x: -x["weight"])
 
 

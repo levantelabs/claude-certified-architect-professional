@@ -443,8 +443,9 @@ let PLANCACHE = null;
 const startOfDay = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
 const guideFor = () => "dec7";
 /* minutes for one item of each kind; tools/make_plan.py uses the same numbers */
-const MIN = { lesson: 45, card: 0.5, question: 2.5, daily: 46, dailyShort: 20, checkpoint: 40 };
+const MIN = { lesson: 45, card: 0.5, question: 2.5, daily: 46, dailyShort: 15, checkpoint: 40 };
 const COURSES = { 1: ["Claude Platform 101", "Introduction to subagents", 120], 2: ["Give Claude the right context", null, 120], 3: ["Tool use with the Messages API", "Introduction to Model Context Protocol", 150], 4: ["Introduction to evals", null, 60], 5: ["Deploying Claude Enterprise with confidence (lessons 6-12)", null, 70], 6: ["Deploying Claude Enterprise with confidence (lessons 1-3, 13-14)", null, 40], 7: ["Claude Code 101", "Claude Code in action", 150] };
+const courseDone = id => !!(S.read || {})["c" + id];
 const lessonDone = id => { const qs = Q.filter(q => q.domain === id); return !!(S.read || {})[id] || qs.filter(q => S.q[q.id]).length >= qs.length / 2; };
 /* the mock on the eve: full length, or what fits a short plan */
 const eveMock = () => !S.settings.triage || S.settings.hours >= 2.5 ? { n: 60, mins: 165 } : S.settings.hours >= 2 ? { n: 40, mins: 110 } : { n: 20, mins: 55 };
@@ -461,20 +462,23 @@ function buildPlan() {
   const k0 = dayKey();
   for (const q of Q) { const r = S.q[q.id]; if (!r || (r.n === 1 && dayKey(r.at) === k0 && !r.mock)) remQ[q.domain]++; }
   for (const c of CARDS) { const r = S.c[c.id]; if (!r || r.first === k0) remC[c.domain]++; }
-  if (cov) for (const d of META.domains) { remQ[d.id] = Math.round(remQ[d.id] * cov[d.id]); remC[d.id] = Math.round(remC[d.id] * cov[d.id]); }
+  if (cov) for (const d of META.domains) { remQ[d.id] = Math.floor(remQ[d.id] * cov[d.id]); remC[d.id] = Math.floor(remC[d.id] * cov[d.id]); }
   const totQ = Object.values(remQ).reduce((a, b) => a + b, 0), totC = Object.values(remC).reduce((a, b) => a + b, 0);
   const eve = left >= 3 ? left - 1 : -1;            // day before the exam: full mock + consolidation
   const learnDays = Math.max(1, left >= 3 ? left - 1 : left);
   const checkpoint = left >= 5 && !cov ? Math.floor(learnDays / 2) : -1;
   const objs = weakestObjectives(99).map(o => o.id);
   const byWeight = [...META.domains].sort((a, b) => w[b.id] - w[a.id]).map(d => d.id);
-  const lessons = new Set(META.domains.filter(d => !lessonDone(d.id) && (!cov || cov[d.id] >= 0.6)).map(d => d.id));
+  let toRead = byWeight.filter(id => !lessonDone(id) && (!cov || cov[id] >= 0.6));
+  // short plan: lessons go in whole, heaviest domain first, while they fit next to the questions and cards
+  const dayRoom = Math.max(0, S.settings.hours * 60 - MIN.dailyShort);
+  if (cov) toRead = toRead.slice(0, Math.max(0, Math.min(Math.floor(dayRoom / MIN.lesson) * learnDays, Math.floor((dayRoom * learnDays - totQ * MIN.question - totC * MIN.card) / MIN.lesson))));
+  const lessons = new Set(toRead);
   // courses only for domains that tested weak, cut into sessions that fit the day
-  const courses = cov ? [] : byWeight.filter(id => lv[id].n >= 2 && lv[id].level < 0.5).map(id => ({ id, left: COURSES[id][2], name: COURSES[id].slice(0, 2).filter(Boolean).join(" + ") }));
-  const coursePerDay = courses.reduce((a, c) => a + c.left, 0) / learnDays;
+  const courses = cov ? [] : byWeight.filter(id => lv[id].n >= 2 && lv[id].level < 0.5 && !courseDone(id)).map(id => ({ id, left: COURSES[id][2], name: COURSES[id].slice(0, 2).filter(Boolean).join(" + ") }));
   const days = [], usedObj = new Set(); let qLeft = totQ, cLeft = totC;
   for (let i = 0; i <= left; i++) {
-    const date = t0 + i * DAY, day = { i, date, tasks: [], focus: [], lessons: [], course: null, nq: 0, nc: 0, f: 0, m: 0, mins: 0 };
+    const date = t0 + i * DAY, day = { i, date, tasks: [], focus: [], lessons: [], courses: [], nq: 0, nc: 0, f: 0, m: 0, mins: 0 };
     if (i === left) { day.kind = "exam"; day.tasks.push("Exam day: skim Rules & traps for 15 min and clear only due cards. No new material."); days.push(day); continue; }
     if (i === eve) {
       const em = eveMock();
@@ -483,25 +487,29 @@ function buildPlan() {
       day.mins = em.mins; days.push(day); continue;
     }
     const daysRem = learnDays - Math.min(i, learnDays - 1);
-    day.nq = Math.max(0, Math.ceil(qLeft / daysRem)); day.nc = Math.max(0, Math.ceil(cLeft / daysRem));
+    const nl = Math.ceil(lessons.size / daysRem);
+    [day.nq, day.nc] = cov ? fitDay(qLeft, cLeft, lessons.size, nl, daysRem, dayRoom) : [Math.max(0, Math.ceil(qLeft / daysRem)), Math.max(0, Math.ceil(cLeft / daysRem))];
     qLeft -= day.nq; cLeft -= day.nc;
     // today's new items come from the domains with the highest need: weight x unseen share x weakness
     const need = META.domains.map(d => [w[d.id] * ((remQ[d.id] + remC[d.id] / 2) / (1 + Q.filter(q => q.domain === d.id).length)) * (1.4 - ds.find(x => x.id === d.id).acc), d.id]).filter(x => x[0] > 0).sort((a, b) => b[0] - a[0]);
     day.focus = need.slice(0, 2).map(x => x[1]);
     let tq = day.nq, tc = day.nc;
     for (const id of need.map(x => x[1])) { const a = Math.min(remQ[id], tq); remQ[id] -= a; tq -= a; const b = Math.min(remC[id], tc); remC[id] -= b; tc -= b; }
-    const nl = Math.ceil(lessons.size / daysRem);
     day.lessons = [...day.focus, ...need.map(x => x[1]), ...byWeight].filter((id, k, a) => lessons.has(id) && a.indexOf(id) === k).slice(0, nl);
     day.lessons.forEach(id => lessons.delete(id));
     day.mins = Math.round(day.nc * MIN.card + day.nq * MIN.question + (cov ? MIN.dailyShort : MIN.daily) + day.lessons.length * MIN.lesson + (i === checkpoint ? MIN.checkpoint : 0));
-    if (courses.length) {
-      const room = S.settings.hours ? S.settings.hours * 60 - day.mins : coursePerDay;
-      const c = courses[0], take = Math.min(c.left, Math.floor(Math.max(room, i === learnDays - 1 ? coursePerDay : 0) / 15) * 15);
-      if (take >= 15) { day.course = { ...c, take }; c.left -= take; day.mins += take; if (c.left <= 0) courses.shift(); }
+    // fill the day with course sessions of 10 min or more; what is left of a course can be shorter
+    let room = S.settings.hours ? S.settings.hours * 60 - day.mins : Math.ceil(courses.reduce((a, c) => a + c.left, 0) / daysRem / 15) * 15;
+    while (courses.length) {
+      const c = courses[0], take = c.left <= room ? c.left : Math.floor(room / 5) * 5;
+      if (take < Math.min(c.left, 10)) break;
+      c.left -= take; room -= take; day.mins += take;
+      day.courses.push({ id: c.id, name: c.name, take, last: !c.left });
+      if (!c.left) courses.shift();
     }
     day.f = cov ? 0 : 2; const fo = objs.filter(o => day.focus.includes(+o[1]) && !usedObj.has(o)).slice(0, 2); if (day.f) fo.forEach(o => usedObj.add(o));
     for (const id of day.lessons) day.tasks.push(["Read ", lessonLink(id)]);
-    if (day.course) day.tasks.push(courseTask(day.course));
+    for (const c of day.courses) day.tasks.push(courseTask(c));
     if (day.nc) day.tasks.push(`Learn ${day.nc} new cards`);
     if (day.nq) day.tasks.push(`Answer ${day.nq} new questions`);
     day.tasks.push("Clear everything due (cards + questions)");
@@ -511,16 +519,27 @@ function buildPlan() {
   }
   return { left, days, guide: guideFor(ex), extra: courses.filter(c => c.left > 0), cover: cov };
 }
-const courseTask = c => ["Free Anthropic course for D" + c.id + ": ", ext(DOCS.courses, c.name), ` (${c.take < COURSES[c.id][2] ? `${c.take} of about ${COURSES[c.id][2]}` : `about ${c.take}`} min)`];
+const courseTask = c => ["Free Anthropic course for D" + c.id + ": ", ext(DOCS.courses, c.name), ` (${c.take < COURSES[c.id][2] ? `${c.last ? "last " : ""}${c.take} of about ${COURSES[c.id][2]}` : `about ${c.take}`} min)`];
+/* short plan: today's new questions and cards. Lessons come first; the rest is spread without going over the day's room */
+function fitDay(q, c, lessons, nl, daysRem, dayRoom) {
+  const rest = q * MIN.question + c * MIN.card; if (!rest) return [0, 0];
+  const read = nl * MIN.lesson, level = (rest + lessons * MIN.lesson) / daysRem - read;
+  const target = Math.min(dayRoom - read, rest, Math.ceil(Math.max(rest / daysRem, level)));
+  let nc = Math.min(c, Math.floor(c * target / rest));
+  const nq = Math.min(q, Math.floor((target - nc * MIN.card) / MIN.question));
+  nc += Math.min(c - nc, Math.floor((target - nq * MIN.question - nc * MIN.card) / MIN.card));
+  return [nq, nc];
+}
 /* minutes each domain still needs, and the fixed part of the plan (mocks and daily review) */
 function planNeeds(left) {
   const lv = domLevels(), learnDays = Math.max(1, left >= 3 ? left - 1 : left), per = {}, weak = [];
   for (const d of META.domains) {
     const rq = Q.filter(q => q.domain === d.id && !S.q[q.id]).length, rc = CARDS.filter(c => c.domain === d.id && !S.c[c.id]).length;
     const isWeak = lv[d.id].n >= 2 && lv[d.id].level < 0.5; if (isWeak) weak.push(d.id);
-    per[d.id] = { study: ((lessonDone(d.id) ? 0 : MIN.lesson) + rc * MIN.card + rq * MIN.question) * (1.6 - lv[d.id].level), course: isWeak ? COURSES[d.id][2] : 0 };
+    const raw = (lessonDone(d.id) ? 0 : MIN.lesson) + rc * MIN.card + rq * MIN.question, study = raw * (1.6 - lv[d.id].level);
+    per[d.id] = { study, full: Math.max(raw, study), course: isWeak && !courseDone(d.id) ? COURSES[d.id][2] : 0 };
   }
-  return { lv, per, weak, learnDays, fixed: (left >= 3 ? 165 : 60) + 30 * learnDays + (left >= 5 ? MIN.checkpoint : 0) };
+  return { lv, per, weak, learnDays, fixed: (left >= 3 ? 165 : 60) + MIN.daily * learnDays + (left >= 5 ? MIN.checkpoint : 0) };
 }
 /* the short plan: split the hours you have by exam value (weight x gap), heaviest and weakest domains first */
 function triage(left) {
@@ -529,10 +548,10 @@ function triage(left) {
   const alloc = {}, open = new Set(META.domains.map(d => d.id)); open.forEach(d => { alloc[d] = 0; });
   while (open.size && budget > 1) {
     const val = d => w[d] * (1.1 - lv[d].level), tot = [...open].reduce((a, d) => a + val(d), 0); let spill = 0;
-    for (const d of [...open]) { const give = budget * val(d) / tot, room = per[d].study - alloc[d]; if (give >= room) { alloc[d] = per[d].study; spill += give - room; open.delete(d); } else alloc[d] += give; }
+    for (const d of [...open]) { const give = budget * val(d) / tot, room = per[d].full - alloc[d]; if (give >= room) { alloc[d] = per[d].full; spill += give - room; open.delete(d); } else alloc[d] += give; }
     budget = spill;
   }
-  return { cover: Object.fromEntries(META.domains.map(d => [d.id, per[d.id].study ? alloc[d.id] / per[d.id].study : 1])) };
+  return { cover: Object.fromEntries(META.domains.map(d => [d.id, per[d.id].full ? Math.floor(alloc[d.id] / per[d.id].full * 100) / 100 : 1])) };
 }
 function domLevels() {
   const out = {};
@@ -657,8 +676,9 @@ function PlanPanel() {
   if (t.kind === "exam") items.push([t.tasks[0], null]);
   else {
     const focusTxt = t.focus.length ? ` · mostly ${t.focus.map(id => dom(id).short).join(" and ")}` : "";
-    for (const id of t.lessons) items.push([["Read ", lessonLink(id), " (45 min) ", h("button", { class: "btn ghost small", type: "button", style: "padding:2px 8px", onclick: () => { S.read = S.read || {}; S.read[id] = dayKey(); touch(); render(); } }, "Mark as read")], null]);
-    if (t.course) items.push([courseTask(t.course), null]);
+    const markBtn = (key, label) => h("button", { class: "btn ghost small", type: "button", style: "padding:2px 8px", onclick: () => { S.read = S.read || {}; S.read[key] = dayKey(); touch(); render(); } }, label);
+    for (const id of t.lessons) items.push([["Read ", lessonLink(id), " (45 min) ", markBtn(id, "Mark as read")], null]);
+    for (const c of t.courses) items.push([[...courseTask(c), " ", markBtn("c" + c.id, "Mark course as done")], null]);
     if (t.nc) items.push([`Learn ${t.nc} new cards${focusTxt}`, [tl.nc || 0, t.nc]]);
     if (t.nq) items.push([`Answer ${t.nq} new questions${focusTxt}`, [tl.nq || 0, t.nq]]);
     items.push([`Clear everything due (${dueLeft} left)`, [dueLeft ? 0 : 1, 1]]);
